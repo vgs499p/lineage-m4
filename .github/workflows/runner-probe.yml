@@ -75,9 +75,17 @@ jobs:
           </manifest>
           X
           start=$(date +%s)
-          repo sync -q -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync || { echo SYNC FAILED; du -sh .repo; df -h /build; exit 1; }
-          du -sh .repo 2>/dev/null; df -h /build
+          # Fetch only first, so we can see what is big before checking anything out.
+          repo sync -n -q -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync || echo "FETCH FAILED"
+          echo "fetch took $(( ($(date +%s)-start)/60 )) min"; df -h /build
+          echo "== git objects: total and 40 largest projects"
+          du -sh .repo/project-objects .repo/projects 2>/dev/null
+          du -s --block-size=1M .repo/project-objects/* .repo/project-objects/*/* 2>/dev/null | sort -rn | head -60
+          echo "== LFS objects"
+          du -s --block-size=1M .repo/project-objects/*/lfs .repo/project-objects/*/*/lfs .repo/project-objects/*/*/*/lfs 2>/dev/null | sort -rn | head -20
+          repo sync -l -q -j8 || { echo CHECKOUT FAILED; df -h /build; du -s --block-size=1G * 2>/dev/null | sort -rn | head -20; exit 1; }
           echo "sync took $(( ($(date +%s)-start)/60 )) min"
+          du -s --block-size=1G * 2>/dev/null | sort -rn | head -20
           du -sh .repo . 2>/dev/null; df -h /build
       - name: Soong analysis (m nothing)
         if: inputs.analyze
