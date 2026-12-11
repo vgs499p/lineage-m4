@@ -1,0 +1,61 @@
+# Compare Gravity's M4 kernel config with AOSP's required Android options.
+name: Kernel config check
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/kernel-check.yml, tools/check-kconfig.py]
+permissions:
+  contents: read
+env:
+  # Same kernel the gentoo-m4 image ships (Gravity's signed Fedora RPMs).
+  KVER: 7.3.0
+  KREL: 543.gravity.fc44
+  COPR: https://download.copr.fedorainfracloud.org/results/adevwithanidea/gravity/fedora-44-aarch64/Packages/k
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get Gravity's kernel config
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y rpm2cpio cpio >/dev/null
+          mkdir -p k && cd k
+          curl -fsSLO "$COPR/kernel-16k-core-$KVER-$KREL.aarch64.rpm"
+          sha256sum *.rpm | tee ../kernel-rpm.sha256
+          rpm2cpio *.rpm | cpio -idm --quiet
+          cfg=$(find . -path '*/lib/modules/*/config' | head -1)
+          [ -s "$cfg" ] || { echo "no config in the RPM"; exit 1; }
+          cp "$cfg" ../gravity.config
+      - name: Get AOSP's kernel requirements
+        run: |
+          git clone -q --depth 1 https://android.googlesource.com/kernel/configs aosp-configs
+          git -C aosp-configs log -1 --format='AOSP kernel/configs %H %ci' | tee aosp-configs.txt
+          # Newest Android release directory, then its newest kernel branch.
+          rel=$(find aosp-configs -mindepth 1 -maxdepth 1 -type d -name '[a-z]' | sort | tail -1)
+          kdir=$(find "$rel" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -1)
+          echo "Using $kdir" | tee -a aosp-configs.txt
+          echo "KDIR=$kdir" >> "$GITHUB_ENV"
+      - name: Compare
+        run: |
+          {
+            echo "## Gravity kernel $KVER-$KREL vs AOSP"
+            echo
+            cat aosp-configs.txt | sed 's/^/    /'
+            echo
+            for o in ARM64_16K_PAGES ANDROID_BINDER_IPC ANDROID_BINDERFS ANDROID_BINDER_DEVICES DMABUF_HEAPS_SYSTEM \
+                     SECURITY_SELINUX FUSE_FS DM_VERITY FS_ENCRYPTION FS_ENCRYPTION_INLINE_CRYPT UHID UINPUT \
+                     DRM_APPLE DRM_ASAHI BRCMFMAC SND_SOC_APPLE_MCA PSI CGROUP_BPF BPF_JIT USB_CONFIGFS_F_FS; do
+              printf '    %-28s %s\n' "$o" "$(grep -E "^(# )?CONFIG_$o[= ]" gravity.config || echo absent)"
+            done
+            echo
+            files=$(find "$KDIR" -maxdepth 1 -name 'android-base*.config' | sort)
+            python3 tools/check-kconfig.py gravity.config $files
+          } | tee report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-config-report
+          path: |
+            report.md
+            gravity.config
+            kernel-rpm.sha256
+            aosp-configs.txt

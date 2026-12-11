@@ -1,0 +1,42 @@
+# Build Gravity's speaker-protection daemon, unchanged, for Android (bionic).
+name: beatdropd for Android
+on:
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/beatdropd-android.yml]
+permissions:
+  contents: read
+env:
+  BEATDROPD_REPO: https://github.com/GravityLinux/beatdropd
+  BEATDROPD_COMMIT: f872eb0b1ba3c6ee429a5cbe2973b90be13d049f
+  API: 35
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Get beatdropd at the pinned commit
+        run: |
+          git init -q beatdropd && cd beatdropd
+          git fetch -q --depth 1 "$BEATDROPD_REPO" "$BEATDROPD_COMMIT"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$BEATDROPD_COMMIT"
+      - name: Build for aarch64-linux-android
+        run: |
+          ndk=${ANDROID_NDK_LATEST_HOME:?no NDK on this runner}
+          echo "NDK: $ndk ($(grep Pkg.Revision "$ndk/source.properties"))"
+          bin=$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin
+          rustup target add aarch64-linux-android
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$bin/aarch64-linux-android$API-clang
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+          cd beatdropd
+          cargo build --release --locked --target aarch64-linux-android
+          out=target/aarch64-linux-android/release/beatdropd
+          file "$out"
+          # Apple Silicon runs 16K pages: every LOAD segment must be 16K aligned.
+          "$bin/llvm-readelf" -lW "$out" | awk '$1=="LOAD"{print; if ($NF!="0x4000") bad=1} END{exit bad}'
+          "$bin/llvm-readelf" -dW "$out" | grep NEEDED
+          mkdir -p ../dist && cp "$out" ../dist/ && sha256sum ../dist/beatdropd | tee ../dist/beatdropd.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beatdropd-aarch64-android
+          path: dist/
