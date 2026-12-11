@@ -5,6 +5,9 @@ name: Kernel for Android
 on: workflow_dispatch
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
 env:
   SRPM: https://download.copr.fedorainfracloud.org/results/adevwithanidea/gravity/srpm-builds/11465587/kernel-7.3.0-543.gravity.fc44.src.rpm
   SRPM_SHA256: 3ea1aa6434e4faf3a3beaa8958bb2673e77316e16181f343ec1f31952976a9a5
@@ -27,6 +30,7 @@ jobs:
           echo "$SRPM_SHA256  k.src.rpm" | sha256sum -c
           rpm2cpio k.src.rpm | cpio -idm --quiet && rm k.src.rpm
           cd .. && tar xf srpm/linux-7.3.tar.xz && mv linux-7.3 linux
+          cp srpm/Makefile.rhelver linux/
           # Apply patches in the order kernel.spec applies them.
           grep -E '^\s*Apply(Optional)?Patch ' srpm/kernel.spec | awk '{print $2}' | sed 's/%{patchversion}/7.3/' | tee patch-order.txt
           cd linux
