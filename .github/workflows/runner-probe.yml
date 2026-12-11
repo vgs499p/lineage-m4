@@ -30,10 +30,11 @@ jobs:
         timeout-minutes: 10
         run: |
           set -x
+          sudo apt-get -qq update && sudo apt-get -qq install -y btrfs-progs btrfs-compsize >/dev/null
           findmnt -D; sudo swapoff -a; sudo rm -f /mnt/swapfile /swapfile
           rootdev=$(findmnt -n -o SOURCE /); mntdev=$(findmnt -n -o SOURCE /mnt || :)
           echo "root on $rootdev, /mnt on ${mntdev:-(same filesystem)}"
-          r=$(( $(df --output=avail -B1 / | tail -1) - 6*1024**3 ))
+          r=$(( $(df --output=avail -B1 / | tail -1) - 10*1024**3 ))
           sudo fallocate -l $r /pv-root.img
           pvs=$(sudo losetup --find --show /pv-root.img)
           if [ -n "$mntdev" ] && [ "$mntdev" != "$rootdev" ]; then
@@ -43,11 +44,12 @@ jobs:
           fi
           sudo pvcreate -qy $pvs </dev/null; sudo vgcreate -qy build $pvs </dev/null
           sudo lvcreate -qy -W y -Z y -l 100%FREE -n src build </dev/null
-          sudo mkfs.ext4 -q -F -m0 -E lazy_itable_init=1,lazy_journal_init=1 /dev/build/src
-          sudo mkdir /build && sudo mount -o noatime /dev/build/src /build && sudo chown $USER /build
-          # Swap as a plain file on the joined volume (swap on a loop-backed LV can deadlock).
-          sudo fallocate -l 4G /build/swapfile && sudo chmod 600 /build/swapfile
-          sudo mkswap -q /build/swapfile && sudo swapon /build/swapfile
+          # btrfs with zstd: Android source and build output compress to roughly half.
+          sudo mkfs.btrfs -q -f /dev/build/src
+          sudo mkdir /build && sudo mount -o noatime,compress=zstd:1 /dev/build/src /build && sudo chown $USER /build
+          # Swap on the real root filesystem, not on the loop-backed volume.
+          sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
+          sudo mkswap -q /swapfile && sudo swapon /swapfile
           df -h /build; free -g
       - name: Tools
         run: |
@@ -83,7 +85,10 @@ jobs:
           du -s --block-size=1M .repo/project-objects/* .repo/project-objects/*/* 2>/dev/null | sort -rn | head -60
           echo "== LFS objects"
           du -s --block-size=1M .repo/project-objects/*/lfs .repo/project-objects/*/*/lfs .repo/project-objects/*/*/*/lfs 2>/dev/null | sort -rn | head -20
-          repo sync -l -q -j8 || { echo CHECKOUT FAILED; df -h /build; du -s --block-size=1G * 2>/dev/null | sort -rn | head -20; exit 1; }
+          repo sync -l -q -j8 || { echo CHECKOUT FAILED; df -h /build; sudo compsize -x /build | head -5; du -s --block-size=1G * 2>/dev/null | sort -rn | head -20; exit 1; }
+          echo "== after checkout"; df -h /build; sudo compsize -x /build | head -5
+          # The build does not need git history; dropping the objects frees ~31 GB.
+          rm -rf .repo/project-objects .repo/projects; echo "== git objects removed"; df -h /build
           echo "sync took $(( ($(date +%s)-start)/60 )) min"
           du -s --block-size=1G * 2>/dev/null | sort -rn | head -20
           du -sh .repo . 2>/dev/null; df -h /build
