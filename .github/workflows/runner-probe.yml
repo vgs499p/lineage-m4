@@ -30,13 +30,18 @@ jobs:
         timeout-minutes: 10
         run: |
           set -x
-          sudo swapoff -a; sudo rm -f /mnt/swapfile /swapfile
+          findmnt -D; sudo swapoff -a; sudo rm -f /mnt/swapfile /swapfile
+          rootdev=$(findmnt -n -o SOURCE /); mntdev=$(findmnt -n -o SOURCE /mnt || :)
+          echo "root on $rootdev, /mnt on ${mntdev:-(same filesystem)}"
           r=$(( $(df --output=avail -B1 / | tail -1) - 6*1024**3 ))
-          m=$(( $(df --output=avail -B1 /mnt | tail -1) - 1*1024**3 ))
           sudo fallocate -l $r /pv-root.img
-          sudo fallocate -l $m /mnt/pv-mnt.img
-          a=$(sudo losetup --find --show /pv-root.img); b=$(sudo losetup --find --show /mnt/pv-mnt.img)
-          sudo pvcreate -qy $a $b </dev/null; sudo vgcreate -qy build $a $b </dev/null
+          pvs=$(sudo losetup --find --show /pv-root.img)
+          if [ -n "$mntdev" ] && [ "$mntdev" != "$rootdev" ]; then
+            m=$(( $(df --output=avail -B1 /mnt | tail -1) - 1*1024**3 ))
+            sudo fallocate -l $m /mnt/pv-mnt.img
+            pvs="$pvs $(sudo losetup --find --show /mnt/pv-mnt.img)"
+          fi
+          sudo pvcreate -qy $pvs </dev/null; sudo vgcreate -qy build $pvs </dev/null
           sudo lvcreate -qy -W y -Z y -l 100%FREE -n src build </dev/null
           sudo mkfs.ext4 -q -F -m0 -E lazy_itable_init=1,lazy_journal_init=1 /dev/build/src
           sudo mkdir /build && sudo mount -o noatime /dev/build/src /build && sudo chown $USER /build
