@@ -50,7 +50,8 @@ jobs:
             echo
             files=$(find "$KDIR" -maxdepth 1 -name 'android-base*.config' | sort)
             python3 tools/check-kconfig.py gravity.config $files
-          } | tee report.md >> "$GITHUB_STEP_SUMMARY"
+          } > report.md
+          cat report.md | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: kernel-config-report
