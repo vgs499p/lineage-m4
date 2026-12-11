@@ -1,0 +1,32 @@
+# Find the exact source of Gravity's 7.3.0-543 kernel (its Fedora source RPM).
+name: Kernel source lookup
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Find the source RPM
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y rpm2cpio cpio >/dev/null
+          api=https://copr.fedorainfracloud.org/api_3
+          curl -fsS "$api/build/list?ownername=adevwithanidea&projectname=gravity&packagename=kernel&limit=40" > builds.json
+          python3 - <<'PY'
+          import json
+          for b in json.load(open("builds.json"))["items"]:
+              sp = b.get("source_package") or {}
+              print(b["id"], b["state"], sp.get("version"), sp.get("url"))
+          PY
+          url=$(python3 -c '
+          import json
+          for b in json.load(open("builds.json"))["items"]:
+              sp=b.get("source_package") or {}
+              if (sp.get("version") or "").startswith("7.3.0-543") and sp.get("url"):
+                  print(sp["url"]); break')
+          echo "SRPM: $url"
+          mkdir s && cd s && curl -fsSL "$url" -o k.src.rpm && sha256sum k.src.rpm && rpm2cpio k.src.rpm | cpio -idm --quiet
+          ls -la
+          spec=$(ls *.spec | head -1)
+          grep -nE '^(Source|Patch|%global (gitcommit|commit|srcversion|tarfile_release|specrpmversion)|Version|Release)' "$spec" | head -60
+          grep -nE 'github|GravityLinux|git ' "$spec" | head -20
