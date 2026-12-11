@@ -34,7 +34,7 @@ jobs:
           findmnt -D; sudo swapoff -a; sudo rm -f /mnt/swapfile /swapfile
           rootdev=$(findmnt -n -o SOURCE /); mntdev=$(findmnt -n -o SOURCE /mnt || :)
           echo "root on $rootdev, /mnt on ${mntdev:-(same filesystem)}"
-          r=$(( $(df --output=avail -B1 / | tail -1) - 10*1024**3 ))
+          r=$(( $(df --output=avail -B1 / | tail -1) - 16*1024**3 ))
           sudo fallocate -l $r /pv-root.img
           pvs=$(sudo losetup --find --show /pv-root.img)
           if [ -n "$mntdev" ] && [ "$mntdev" != "$rootdev" ]; then
@@ -48,8 +48,16 @@ jobs:
           sudo mkfs.btrfs -q -f /dev/build/src
           sudo mkdir /build && sudo mount -o noatime,compress=zstd:1 /dev/build/src /build && sudo chown $USER /build
           # Swap on the real root filesystem, not on the loop-backed volume.
-          sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile
-          sudo mkswap -q /swapfile && sudo swapon /swapfile
+          sudo fallocate -l 12G /swapfile && sudo chmod 600 /swapfile
+          sudo mkswap -q /swapfile && sudo swapon -p 0 /swapfile
+          # Compressed swap in RAM first; Soong's analysis needs more than 16 GB.
+          sudo modprobe zram && echo zstd | sudo tee /sys/block/zram0/comp_algorithm >/dev/null
+          echo 10G | sudo tee /sys/block/zram0/disksize >/dev/null
+          sudo mkswap -q /dev/zram0 && sudo swapon -p 100 /dev/zram0
+          sudo sysctl -q vm.swappiness=150
+          # If memory runs out, let the kernel kill the build, not the runner (so we keep the log).
+          for p in $(pgrep -f 'Runner\.(Listener|Worker)'); do echo -1000 | sudo tee /proc/$p/oom_score_adj >/dev/null; done
+          swapon --show
           df -h /build; free -g
       - name: Tools
         run: |
