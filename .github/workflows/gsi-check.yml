@@ -6,6 +6,7 @@ on:
     inputs:
       repo: {description: GitHub repo with GSI releases, default: MisterZtr/LineageOS_gsi}
       match: {description: Asset name must contain, default: arm64}
+      url: {description: Direct download URL (skips the release lookup), default: ''}
 permissions:
   contents: read
 jobs:
@@ -19,7 +20,12 @@ jobs:
       - name: Pick and download the newest matching GSI
         env:
           GH_TOKEN: ${{ github.token }}
+          DIRECT_URL: ${{ inputs.url }}
         run: |
+          if [ -n "$DIRECT_URL" ]; then
+            u=$DIRECT_URL; n=$(basename "${u%/download}"); n=$(printf '%b' "${n//%/\\x}")
+            echo "direct $n 0 $u" > pick.txt
+          else
           gh api "repos/${{ inputs.repo }}/releases?per_page=10" > rel.json
           jq -r '.[] | .tag_name + "  " + (.body // "" | .[0:300] | gsub("\n"; " ")), (.assets[] | "    " + .name + " " + (.size|tostring))' rel.json | head -60
           python3 - "${{ inputs.match }}" <<'P' > pick.txt
@@ -33,15 +39,16 @@ jobs:
                       sys.exit()
           sys.exit("no matching asset")
           P
+          fi
           cat pick.txt; read tag name size url < pick.txt
           echo "Release $tag, asset $name ($size bytes)" >> "$GITHUB_STEP_SUMMARY"
-          mkdir -p gsi && cd gsi && curl -fsSL -o "$name" "$url" && sha256sum "$name"
+          mkdir -p gsi && cd gsi && curl -fsSL --retry 3 -o "$name" "$url" && sha256sum "$name"
           case $name in
             *.7z|*.zip) 7z x -y "$name" >/dev/null ;;
             *.xz) xz -d "$name" ;;
             *.gz) gunzip "$name" ;;
           esac
-          img=$(ls -S *.img | head -1); file "$img"
+          img=$(find . -name '*.img' -printf '%s %p\n' | sort -n | tail -1 | cut -d' ' -f2-); file "$img"
           if file "$img" | grep -q 'Android sparse'; then simg2img "$img" raw.img && img=raw.img; fi
           echo "IMG=$PWD/$img" >> "$GITHUB_ENV"
       - name: Extract and check ELF alignment
