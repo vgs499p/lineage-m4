@@ -46,7 +46,7 @@ jobs:
           sudo mkfs.ext4 -q -F -m0 -E lazy_itable_init=1,lazy_journal_init=1 /dev/build/src
           sudo mkdir /build && sudo mount -o noatime /dev/build/src /build && sudo chown $USER /build
           # Swap as a plain file on the joined volume (swap on a loop-backed LV can deadlock).
-          sudo fallocate -l 20G /build/swapfile && sudo chmod 600 /build/swapfile
+          sudo fallocate -l 4G /build/swapfile && sudo chmod 600 /build/swapfile
           sudo mkswap -q /build/swapfile && sudo swapon /build/swapfile
           df -h /build; free -g
       - name: Tools
@@ -75,7 +75,8 @@ jobs:
           </manifest>
           X
           start=$(date +%s)
-          repo sync -q -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync || repo sync -q -c -j4 --no-tags --fail-fast
+          repo sync -q -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync || { echo SYNC FAILED; du -sh .repo; df -h /build; exit 1; }
+          du -sh .repo 2>/dev/null; df -h /build
           echo "sync took $(( ($(date +%s)-start)/60 )) min"
           du -sh .repo . 2>/dev/null; df -h /build
       - name: Soong analysis (m nothing)

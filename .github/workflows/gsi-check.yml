@@ -1,0 +1,64 @@
+# Download a community LineageOS arm64 GSI and check whether its system
+# image can run on 16K-page kernels (every ELF LOAD segment 16K aligned).
+name: GSI check
+on:
+  workflow_dispatch:
+    inputs:
+      repo: {description: GitHub repo with GSI releases, default: MisterZtr/LineageOS_gsi}
+      match: {description: Asset name must contain, default: arm64}
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y erofs-utils xz-utils p7zip-full binutils-aarch64-linux-gnu android-sdk-libsparse-utils >/dev/null
+      - name: Pick and download the newest matching GSI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ inputs.repo }}/releases?per_page=10" > rel.json
+          python3 - "${{ inputs.match }}" <<'P' > pick.txt
+          import json, sys
+          rel = json.load(open("rel.json"))
+          for r in rel:
+              for a in r["assets"]:
+                  n = a["name"]
+                  if sys.argv[1] in n and n.endswith((".img.xz", ".img.gz", ".7z", ".zip", ".xz", ".gz")) and "vndklite" not in n:
+                      print(r["tag_name"], n, a["size"], a["browser_download_url"])
+                      sys.exit()
+          sys.exit("no matching asset")
+          P
+          cat pick.txt; read tag name size url < pick.txt
+          echo "Release $tag, asset $name ($size bytes)" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p gsi && cd gsi && curl -fsSL -o "$name" "$url" && sha256sum "$name"
+          case $name in
+            *.7z|*.zip) 7z x -y "$name" >/dev/null ;;
+            *.xz) xz -d "$name" ;;
+            *.gz) gunzip "$name" ;;
+          esac
+          img=$(ls -S *.img | head -1); file "$img"
+          if file "$img" | grep -q 'Android sparse'; then simg2img "$img" raw.img && img=raw.img; fi
+          echo "IMG=$PWD/$img" >> "$GITHUB_ENV"
+      - name: Extract and check ELF alignment
+        run: |
+          mkdir sys
+          if sudo dump.erofs -s "$IMG" >/dev/null 2>&1 || file "$IMG" | grep -qi erofs; then
+            sudo fsck.erofs --extract=sys "$IMG" >/dev/null
+          else
+            sudo mount -o loop,ro "$IMG" /mnt && sudo cp -a /mnt/. sys/ && sudo umount /mnt
+          fi
+          sudo chown -R $USER sys
+          bp=$(find sys -name build.prop -path '*system/build.prop' | head -1)
+          grep -E 'ro.(system.)?build.(version.release|fingerprint|id)|lineage.version|ro.product.system.name' "$bp" | head
+          {
+            echo "### build.prop"; grep -E 'version.release|lineage.version|build.fingerprint' "$bp" | head -5 | sed 's/^/    /'
+            find sys -type f \( -name '*.so' -o -path '*/bin/*' \) -print0 |
+              xargs -0 -n 200 aarch64-linux-gnu-readelf -lW 2>/dev/null |
+              awk '/^File:/{f=$2} /^ *LOAD/{tot[f]=1; if ($NF!="0x4000" && $NF!="0x10000") bad[f]=$NF}
+                   END{n=0; for (k in tot) n++; b=0; for (k in bad) {b++; if (b<=40) print "    " bad[k] "  " k}
+                       print "\n" b " of " n " ELF files have LOAD segments aligned below 16K"}'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
