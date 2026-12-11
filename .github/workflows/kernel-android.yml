@@ -17,7 +17,7 @@ jobs:
       - name: Build tools
         run: |
           dnf -yq install git gcc make bc bison flex elfutils-libelf-devel openssl-devel openssl perl python3 \
-            dwarves rust rust-src bindgen-cli clang rsync xz zstd cpio rpm diffutils findutils hostname kmod tar >/dev/null
+            dwarves rust rust-src bindgen-cli clang rsync xz zstd cpio rpm diffutils findutils hostname kmod tar procps-ng patch which >/dev/null
           nproc; free -g; df -h /
       - uses: actions/checkout@v4
       - name: Unpack Gravity's kernel source
