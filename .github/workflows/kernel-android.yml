@@ -20,7 +20,7 @@ jobs:
       - name: Build tools
         run: |
           dnf -yq install git gcc make bc bison flex elfutils-libelf-devel openssl-devel openssl perl python3 \
-            dwarves rust rust-src bindgen-cli clang rsync xz zstd cpio rpm diffutils findutils hostname kmod tar procps-ng patch which >/dev/null
+            dwarves rust rust-src bindgen-cli clang rsync xz zstd cpio rpm diffutils findutils hostname kmod tar procps-ng patch which ccache >/dev/null
           nproc; free -g; df -h /
       - uses: actions/checkout@v4
       - name: Unpack Gravity's kernel source
@@ -53,11 +53,17 @@ jobs:
           echo "== Requested options that did not stick"
           python3 ../tools/check-kconfig.py .config ../android.fragment | tee ../config-report.md
           grep -E '^CONFIG_(ARM64_16K_PAGES|ANDROID_BINDER_IPC|ANDROID_BINDERFS|ANDROID_BINDER_DEVICES|UINPUT|RUST|DRM_APPLE|DRM_ASAHI)[= ]' .config
+      - uses: actions/cache@v4
+        with:
+          path: ccache
+          key: kernel-ccache-${{ github.run_id }}
+          restore-keys: kernel-ccache-
       - name: Build Image, modules and DTBs
         working-directory: linux
         run: |
+          export CCACHE_DIR=$GITHUB_WORKSPACE/ccache CCACHE_MAXSIZE=5G CCACHE_BASEDIR=$GITHUB_WORKSPACE
           start=$(date +%s)
-          make -s -j$(nproc) ARCH=arm64 Image modules dtbs 2>&1 | grep -vE '^\s*(CC|LD|AR|OBJCOPY|RUSTC)' | tail -200
+          make -s -j$(nproc) ARCH=arm64 CC="ccache gcc" Image modules dtbs 2>&1 | grep -vE '^\s*(CC|LD|AR|OBJCOPY|RUSTC)' | tail -200
           echo "build took $(( ($(date +%s)-start)/60 )) min"
           kver=$(make -s ARCH=arm64 kernelrelease); echo "KVER=$kver" | tee -a "$GITHUB_ENV"
       - name: Package
@@ -70,7 +76,7 @@ jobs:
           find arch/arm64/boot/dts -name 't8132*.dtb' -exec cp {} ../out/ \;
           cp .config ../out/config
           cp ../config-report.md ../out/
-          cd ../out && tar -C mod -I 'zstd -19 -T0' -cf modules.tar.zst . && rm -rf mod
+          cd ../out && tar -C mod -czf modules.tar.gz . && rm -rf mod
           sha256sum * | tee SHA256SUMS
           ls -la
       # Only the kernel, DTBs, modules and config. The build's auto-generated module
