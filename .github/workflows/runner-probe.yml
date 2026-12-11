@@ -102,7 +102,7 @@ jobs:
           find build/release vendor/lineage -name 'release_config_map.textproto' 2>/dev/null | head
           rel=$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release 2>/dev/null | head -1)
           echo "release: ${rel:-unknown}"
-          lunch lineage_virtio_arm64-${rel}-userdebug 2>&1 | tail -15 || :
+          lunch lineage_virtio_arm64-${rel}-userdebug > /tmp/lunch.log 2>&1; tail -15 /tmp/lunch.log
           echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_RELEASE=$TARGET_RELEASE"
           ( while sleep 20; do free -m | awk '/Mem/{m=$3} /Swap/{s=$3} END{print m+s}'; done > /tmp/mem.log ) &
           start=$(date +%s)
