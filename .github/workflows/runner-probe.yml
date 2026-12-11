@@ -95,9 +95,17 @@ jobs:
       - name: Soong analysis (m nothing)
         if: inputs.analyze
         working-directory: /build/lineage
+        shell: bash {0}
         run: |
           source build/envsetup.sh
-          breakfast virtio_arm64 userdebug 2>&1 | tail -5 || :
-          export NINJA_ARGS="-j2"
-          /usr/bin/time -v m nothing 2>&1 | tail -40 || :
+          ls vendor/lineage/vars/ 2>&1 | head; cat vendor/lineage/vars/aosp_target_release 2>&1 | head -5
+          find build/release vendor/lineage -name 'release_config_map.textproto' 2>/dev/null | head
+          rel=$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release 2>/dev/null | head -1)
+          echo "release: ${rel:-unknown}"
+          lunch lineage_virtio_arm64-${rel}-userdebug 2>&1 | tail -15 || :
+          echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_RELEASE=$TARGET_RELEASE"
+          ( while sleep 20; do free -m | awk '/Mem/{m=$3} /Swap/{s=$3} END{print m+s}'; done > /tmp/mem.log ) &
+          start=$(date +%s)
+          m nothing 2>&1 | tail -40 || :
+          echo "analysis took $(( ($(date +%s)-start)/60 )) min; peak RAM+swap used: $(sort -n /tmp/mem.log | tail -1) MB"
           du -sh out 2>/dev/null; df -h /build; free -g
