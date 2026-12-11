@@ -1,0 +1,77 @@
+# Rebuild Gravity's M4 kernel (7.3.0-543, 16K pages) with Android's required options
+# (binder, binderfs and the rest of AOSP's android-base fragment).
+# Built natively on an arm64 runner inside Fedora 44, the toolchain Gravity uses.
+name: Kernel for Android
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  SRPM: https://download.copr.fedorainfracloud.org/results/adevwithanidea/gravity/srpm-builds/11465587/kernel-7.3.0-543.gravity.fc44.src.rpm
+  SRPM_SHA256: 3ea1aa6434e4faf3a3beaa8958bb2673e77316e16181f343ec1f31952976a9a5
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 340
+    container: fedora:44
+    steps:
+      - name: Build tools
+        run: |
+          dnf -yq install git gcc make bc bison flex elfutils-libelf-devel openssl-devel openssl perl python3 \
+            dwarves rust rust-src bindgen-cli clang rsync xz zstd cpio rpm diffutils findutils hostname kmod tar >/dev/null
+          nproc; free -g; df -h /
+      - uses: actions/checkout@v4
+      - name: Unpack Gravity's kernel source
+        run: |
+          mkdir srpm && cd srpm
+          curl -fsSL "$SRPM" -o k.src.rpm
+          echo "$SRPM_SHA256  k.src.rpm" | sha256sum -c
+          rpm2cpio k.src.rpm | cpio -idm --quiet && rm k.src.rpm
+          cd .. && tar xf srpm/linux-7.3.tar.xz && mv linux-7.3 linux
+          # Apply patches in the order kernel.spec applies them.
+          grep -E '^\s*Apply(Optional)?Patch ' srpm/kernel.spec | awk '{print $2}' | sed 's/%{patchversion}/7.3/' | tee patch-order.txt
+          cd linux
+          while read -r p; do
+            [ -s "../srpm/$p" ] || { echo "skip empty $p"; continue; }
+            echo "apply $p"; patch -p1 -s --no-backup-if-mismatch < "../srpm/$p"
+          done < ../patch-order.txt
+      - name: Configure (Gravity 16K config + AOSP android-base)
+        working-directory: linux
+        run: |
+          cp ../srpm/kernel-aarch64-16k-fedora.config .config
+          git clone -q --depth 1 https://android.googlesource.com/kernel/configs ../aosp-configs
+          rel=$(find ../aosp-configs -mindepth 1 -maxdepth 1 -type d -name '[a-z]' | sort | tail -1)
+          kdir=$(find "$rel" -mindepth 1 -maxdepth 1 -type d -name 'android-*' | sort -V | tail -1)
+          echo "AOSP fragment: $kdir ($(git -C ../aosp-configs rev-parse HEAD))"
+          cat "$kdir/android-base.config" ../kernel/android-m4.fragment > ../android.fragment
+          ./scripts/kconfig/merge_config.sh -m .config ../android.fragment >/dev/null
+          make -s ARCH=arm64 olddefconfig
+          sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-android-m4"/' .config
+          echo "== Requested options that did not stick"
+          python3 ../tools/check-kconfig.py .config ../android.fragment | tee ../config-report.md
+          grep -E '^CONFIG_(ARM64_16K_PAGES|ANDROID_BINDER_IPC|ANDROID_BINDERFS|ANDROID_BINDER_DEVICES|UINPUT|RUST|DRM_APPLE|DRM_ASAHI)[= ]' .config
+      - name: Build Image, modules and DTBs
+        working-directory: linux
+        run: |
+          start=$(date +%s)
+          make -s -j$(nproc) ARCH=arm64 Image modules dtbs 2>&1 | grep -vE '^\s*(CC|LD|AR|OBJCOPY|RUSTC)' | tail -200
+          echo "build took $(( ($(date +%s)-start)/60 )) min"
+          kver=$(make -s ARCH=arm64 kernelrelease); echo "KVER=$kver" | tee -a "$GITHUB_ENV"
+      - name: Package
+        working-directory: linux
+        run: |
+          mkdir -p ../out/mod
+          make -s ARCH=arm64 INSTALL_MOD_PATH=../out/mod INSTALL_MOD_STRIP=1 modules_install
+          rm -f ../out/mod/lib/modules/*/build ../out/mod/lib/modules/*/source
+          cp arch/arm64/boot/Image ../out/Image
+          find arch/arm64/boot/dts -name 't8132*.dtb' -exec cp {} ../out/ \;
+          cp .config ../out/config
+          cp ../config-report.md ../out/
+          cd ../out && tar -C mod -I 'zstd -19 -T0' -cf modules.tar.zst . && rm -rf mod
+          sha256sum * | tee SHA256SUMS
+          ls -la
+      # Only the kernel, DTBs, modules and config. The build's auto-generated module
+      # signing key stays on the runner and is never uploaded.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-${{ env.KVER }}
+          path: out/
