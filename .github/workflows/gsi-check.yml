@@ -62,11 +62,29 @@ jobs:
           sudo chown -R $USER sys
           bp=$(find sys -name build.prop -path '*system/build.prop' | head -1)
           grep -E 'ro.(system.)?build.(version.release|fingerprint|id)|lineage.version|ro.product.system.name' "$bp" | head
+          # Unpack APEX payloads too: bionic, ART and most of the runtime live there.
+          mkdir apexes
+          for a in $(find sys -name '*.apex' -o -name '*.capex'); do
+            d=apexes/$(basename "$a"); mkdir -p "$d"
+            case $a in *.capex) unzip -qo "$a" original_apex -d "$d" && mv "$d/original_apex" "$d/x.apex" && a=$d/x.apex ;; esac
+            unzip -qo "$a" apex_payload.img -d "$d" 2>/dev/null || continue
+            if fsck.erofs --extract="$d/root" "$d/apex_payload.img" >/dev/null 2>&1; then :; else
+              mkdir -p "$d/root" && debugfs -R "rdump / $d/root" "$d/apex_payload.img" >/dev/null 2>&1 || :
+            fi
+            rm -f "$d/apex_payload.img" "$d/x.apex"
+          done
           {
-            echo "### build.prop"; grep -E 'version.release|lineage.version|build.fingerprint' "$bp" | head -5 | sed 's/^/    /'
-            find sys -type f \( -name '*.so' -o -path '*/bin/*' \) -print0 |
-              xargs -0 -n 200 aarch64-linux-gnu-readelf -lW 2>/dev/null |
-              awk '/^File:/{f=$2} /^ *LOAD/{tot[f]=1; if ($NF!="0x4000" && $NF!="0x10000") bad[f]=$NF}
-                   END{n=0; for (k in tot) n++; b=0; for (k in bad) {b++; if (b<=40) print "    " bad[k] "  " k}
-                       print "\n" b " of " n " ELF files have LOAD segments aligned below 16K"}'
+            echo "### build.prop"; grep -E 'version.release|lineage.version|build.fingerprint|ro.zygote|cpu.abilist' "$bp" | head -8 | sed 's/^/    /'
+            for tree in sys apexes; do
+              find $tree -type f -print0 | xargs -0 -n 300 file -N -F '|' 2>/dev/null | grep 'ELF' |
+                awk -F'|' '{c=($2 ~ /32-bit/)?"32":"64"; print c" "$1}' > elfs-$tree.txt
+              while read -r cls f; do
+                al=$(aarch64-linux-gnu-readelf -lW "$f" 2>/dev/null | awk '/^ *LOAD/{print $NF}' | sort -u | head -1)
+                echo "$cls $al $f"
+              done < elfs-$tree.txt > al-$tree.txt
+              echo "#### $tree"
+              awk '{t[$1]++; if ($2!="0x4000" && $2!="0x10000") b[$1]++}
+                   END{for (c in t) printf "    %s-bit: %d of %d ELF files aligned below 16K\n", c, b[c]+0, t[c]}' al-$tree.txt
+              awk '$1=="64" && $2!="0x4000" && $2!="0x10000"{print "    " $2 "  " $3}' al-$tree.txt | head -25
+            done
           } | tee -a "$GITHUB_STEP_SUMMARY"
