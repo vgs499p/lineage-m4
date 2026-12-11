@@ -21,13 +21,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/${{ inputs.repo }}/releases?per_page=10" > rel.json
+          jq -r '.[] | .tag_name + "  " + (.body // "" | .[0:300] | gsub("\n"; " ")), (.assets[] | "    " + .name + " " + (.size|tostring))' rel.json | head -60
           python3 - "${{ inputs.match }}" <<'P' > pick.txt
           import json, sys
           rel = json.load(open("rel.json"))
           for r in rel:
               for a in r["assets"]:
                   n = a["name"]
-                  if sys.argv[1] in n and n.endswith((".img.xz", ".img.gz", ".7z", ".zip", ".xz", ".gz")) and "vndklite" not in n:
+                  if sys.argv[1] in n and n.endswith((".img.xz", ".img.gz", ".7z", ".zip", ".xz", ".gz", ".img")) and "vndklite" not in n:
                       print(r["tag_name"], n, a["size"], a["browser_download_url"])
                       sys.exit()
           sys.exit("no matching asset")
