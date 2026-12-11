@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Tools
-        run: sudo apt-get -qq update && sudo apt-get -qq install -y erofs-utils xz-utils p7zip-full binutils-aarch64-linux-gnu android-sdk-libsparse-utils >/dev/null
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y erofs-utils xz-utils p7zip-full binutils-aarch64-linux-gnu android-sdk-libsparse-utils gawk >/dev/null
       - name: Pick and download the newest matching GSI
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,8 +83,9 @@ jobs:
                 echo "$cls $al $f"
               done < elfs-$tree.txt > al-$tree.txt
               echo "#### $tree"
-              awk '{t[$1]++; if ($2!="0x4000" && $2!="0x10000") b[$1]++}
+              gawk '$2 ~ /^0x/ {t[$1]++; if (strtonum($2) < 16384) b[$1]++}
                    END{for (c in t) printf "    %s-bit: %d of %d ELF files aligned below 16K\n", c, b[c]+0, t[c]}' al-$tree.txt
-              awk '$1=="64" && $2!="0x4000" && $2!="0x10000"{print "    " $2 "  " $3}' al-$tree.txt | head -25
+              echo "    64-bit files below 16K, by folder:"
+              gawk '$1=="64" && $2 ~ /^0x/ && strtonum($2) < 16384 {n=split($3,p,"/"); k=(p[1]=="apexes")?p[2]:p[2]"/"p[3]; c[k]++} END{for (k in c) printf "      %5d  %s\n", c[k], k}' al-$tree.txt | sort -rn | head -40
             done
           } | tee -a "$GITHUB_STEP_SUMMARY"
