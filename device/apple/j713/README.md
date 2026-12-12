@@ -13,7 +13,17 @@ layer on LineageOS's own generic arm64 target (`device/mainline/generic`,
 Firmware is never part of a build or release: on the Mac it is copied from
 the installed system's own firmware folder, as LineageOS's Asahi notes say.
 
-Not done yet: the kernel's Android memory-sharing patches (needed for
-framebuffer graphics), Gravity's GPU driver (first boot uses software
-rendering), and the beatdropd speaker client in the audio HAL (speaker
-protection stays in place).
+Graphics: only Mesa's Apple drivers (asahi) and the llvmpipe software
+renderer are built. If the kernel offers no Apple GPU render node, Android
+falls back to software rendering.
+
+The kernel carries the three Android patches LineageOS lists for mainline
+kernels (USB gadget uevents and the ashmem-on-memfd shim), applied in
+`kernel-android.yml`.
+
+Not done yet: Gravity's GPU support for Android, and the beatdropd speaker
+client in the audio HAL (speaker protection stays in place, so the internal
+speakers may stay silent until then).
+
+Building: `build.yml` builds the images in parts on free GitHub runners
+(see the comments at its top).
