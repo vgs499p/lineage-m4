@@ -15,7 +15,7 @@ What stays as it is:
 ## What you need
 
 - Gravity installed and booting on the Mac.
-- An empty partition of 8 GB or more, formatted ext4 or f2fs, that Gravity can
+- An empty partition of 12 GB or more, formatted ext4 or f2fs, that Gravity can
   mount. Make it with free disk space you already have. Do not shrink, move or
   delete Apple's partitions (the iBoot system container, the macOS container and the recovery container).
 - The release files, unpacked into one folder: `android-j713/` (kernel,
@@ -27,7 +27,7 @@ What stays as it is:
 In Gravity, with the android partition mounted (here at `/mnt/android`):
 
 ```
-sudo tools/install-on-mac.sh ~/lineage-m4-release /mnt/android
+cd ~/lineage-m4-release && sudo tools/install-on-mac.sh . /mnt/android
 ```
 
 It checks the files, shows what it will change and asks before it does. Then

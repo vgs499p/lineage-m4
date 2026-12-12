@@ -4,7 +4,9 @@
 # Run it as root inside Gravity, on the Mac itself. It follows LineageOS's own
 # notes for Asahi-style Macs (device/mainline/generic docs/platforms/asahi.md):
 #
-#   1. copies the images to <android partition>/android-j713/
+#   1. copies the images to <android partition>/android-j713/, and downloads
+#      the LineageOS 23.2 arm64 GSI named in gsi.txt as system.img (checked
+#      against the sha256 recorded when the package was made)
 #   2. makes the empty metadata/ and userdata/ folders there
 #   3. copies this Mac's own firmware from Gravity's firmware folder
 #      (firmware is never part of a build or release)
@@ -13,7 +15,8 @@
 # It does not partition or format anything, and changes nothing outside the
 # android partition and custom.cfg (an existing custom.cfg is kept as a backup).
 #
-# Usage: sudo tools/install-on-mac.sh <unpacked release folder> <android partition mount point> [--yes]
+# Usage: sudo tools/install-on-mac.sh <unpacked package folder> <android partition mount point> [--yes]
+# To use a GSI file you already downloaded: GSI_FILE=/path/to/it sudo -E tools/install-on-mac.sh ...
 set -euo pipefail
 
 src=${1:?unpacked release folder (holds android-j713/ and bootmgr-configs/)}
@@ -34,16 +37,17 @@ fs=$(findmnt -n -o FSTYPE "$mp")
 case $fs in ext4|f2fs) ;; *) die "$mp is $fs; LineageOS needs ext4 or f2fs" ;; esac
 [ "$(findmnt -n -o SOURCE "$mp")" != "$(findmnt -n -o SOURCE /)" ] || die "$mp is on the same partition as Gravity's root"
 free=$(df --output=avail -B1G "$mp" | tail -1)
-[ "$free" -ge 8 ] || die "$mp has ${free} GB free; use at least 8 GB"
+[ "$free" -ge 12 ] || die "$mp has ${free} GB free; use at least 12 GB (the GSI needs room to unpack)"
 
 # The release: checksums first.
 cd "$src"
 [ -f SHA256SUMS ] && sha256sum -c --quiet SHA256SUMS || die "checksums in $src do not match"
-for f in kernel ramdisk-all-combined.img system.img vendor.img vendor_dlkm.img system_dlkm.img; do
+for f in kernel ramdisk-all-combined.img vendor.img vendor_dlkm.img system_dlkm.img; do
   [ -f "$dir/$f" ] || die "$src/$dir/$f is missing"
 done
 cfg=bootmgr-configs/single-partition/grub.cfg
 [ -f "$cfg" ] || die "$src/$cfg is missing"
+[ -f "$dir/system.img" ] || [ -f gsi.txt ] || die "$src has neither $dir/system.img nor gsi.txt"
 
 # This Mac's firmware, from Gravity's own firmware folder.
 fw=
@@ -62,6 +66,29 @@ say "will write $g/custom.cfg$( [ -f "$g/custom.cfg" ] && echo ", keeping the ol
 
 mkdir -p "$mp/$dir/metadata" "$mp/$dir/userdata"
 cp -v "$dir"/kernel "$dir"/*.img "$mp/$dir/"
+
+# system.img: the GSI named in gsi.txt, unless the package already has one.
+if [ ! -f "$dir/system.img" ]; then
+  name=$(sed -n 's/^name=//p' gsi.txt); url=$(sed -n 's/^url=//p' gsi.txt); sha=$(sed -n 's/^sha256=//p' gsi.txt)
+  t="$mp/$dir/.gsi"; rm -rf "$t"; mkdir -p "$t"
+  if [ -n "${GSI_FILE:-}" ]; then cp -v "$GSI_FILE" "$t/$name"; else
+    say "downloading $name"; curl -fL --retry 3 -o "$t/$name" "$url"
+  fi
+  [ "$(sha256sum "$t/$name" | cut -d' ' -f1)" = "$sha" ] || die "the GSI's sha256 does not match gsi.txt"
+  ( cd "$t" && case $name in
+      *.tar.gz|*.tgz) tar -xzf "$name" ;; *.tar.xz) tar -xJf "$name" ;;
+      *.img.gz) gunzip -k "$name" ;; *.img.xz) xz -dk "$name" ;; *.zip) unzip -q "$name" ;;
+      *) die "do not know how to unpack $name" ;;
+    esac )
+  img=$(find "$t" -name '*.img' -printf '%s %p\n' | sort -n | tail -1 | cut -d' ' -f2-)
+  if file "$img" | grep -q 'Android sparse'; then
+    command -v simg2img >/dev/null || die "the GSI is a sparse image; install simg2img (android-tools) and run again"
+    simg2img "$img" "$mp/$dir/system.img"
+  else
+    mv "$img" "$mp/$dir/system.img"
+  fi
+  rm -rf "$t"
+fi
 rm -rf "$mp/$dir/firmware" && cp -a "$fw/." "$mp/$dir/firmware/"
 sync
 

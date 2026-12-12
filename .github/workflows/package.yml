@@ -1,0 +1,107 @@
+# Put together an installable lineage-m4 package from a finished build.yml run:
+# our kernel, ramdisk, vendor images and GRUB entries, plus a note of which
+# LineageOS 23.2 arm64 GSI to use as system.img (downloaded and checked here,
+# fetched again on the Mac by the install script, so it is not re-hosted).
+#
+# The package is an Actions artifact. With "publish", it also becomes a GitHub
+# pre-release marked experimental.
+name: Package
+on:
+  workflow_dispatch:
+    inputs:
+      build_run: {description: Run id of a finished build.yml run, required: true}
+      gsi_repo: {description: GitHub repo with LineageOS GSI releases, default: MisterZtr/LineageOS_gsi}
+      gsi_match: {description: GSI asset name must contain all of these words, default: lineage-23.2 arm64}
+      gsi_url: {description: Direct GSI download URL (skips the release lookup), default: ''}
+      publish: {description: Also publish a GitHub pre-release, type: boolean, default: false}
+permissions:
+  contents: write   # only used when publish is on
+  actions: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: lineage-j713-*
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+          path: pkg
+          merge-multiple: true
+      - name: Check the build output
+        run: |
+          set -e
+          cd pkg && sha256sum -c --quiet SHA256SUMS && rm SHA256SUMS
+          ls -la android-j713
+          for f in kernel ramdisk-all-combined.img vendor.img vendor_dlkm.img system_dlkm.img; do test -f android-j713/$f; done
+          test -f bootmgr-configs/single-partition/grub.cfg
+          # Apple firmware must never be in a package.
+          if find . -ipath '*firmware*' | grep -q .; then echo "firmware found in the build output"; exit 1; fi
+      - name: Pick the GSI and check it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          sudo apt-get -qq update && sudo apt-get -qq install -y android-sdk-libsparse-utils e2fsprogs erofs-utils >/dev/null
+          if [ -n "${{ inputs.gsi_url }}" ]; then
+            url="${{ inputs.gsi_url }}"; name=$(basename "${url%/download}")
+          else
+            gh api "repos/${{ inputs.gsi_repo }}/releases?per_page=30" > rel.json
+            python3 - ${{ inputs.gsi_match }} <<'P' > pick.txt
+          import json, sys
+          words = sys.argv[1:]
+          for r in json.load(open("rel.json")):
+              for a in r["assets"]:
+                  n = a["name"]
+                  if all(w in n for w in words) and "vndklite" not in n:
+                      print(n, a["browser_download_url"]); sys.exit()
+          sys.exit("no matching GSI release asset")
+          P
+            read -r name url < pick.txt
+          fi
+          echo "GSI: $name"; echo "from: $url"
+          mkdir gsi && cd gsi && curl -fsSL --retry 3 -o "$name" "$url"
+          sha=$(sha256sum "$name" | cut -d' ' -f1); echo "sha256: $sha"
+          case $name in
+            *.tar.gz|*.tgz) tar -xzf "$name" ;; *.tar.xz) tar -xJf "$name" ;;
+            *.img.gz) gunzip -k "$name" ;; *.img.xz) xz -dk "$name" ;; *.zip) unzip -q "$name" ;; *.7z) 7z x "$name" >/dev/null ;;
+          esac
+          img=$(find . -name '*.img' -printf '%s %p\n' | sort -n | tail -1 | cut -d' ' -f2-)
+          file "$img"
+          if file "$img" | grep -q 'Android sparse'; then simg2img "$img" raw.img && img=raw.img; fi
+          file "$img" | grep -Eq 'ext[234] filesystem|EROFS' || { echo "GSI is not an ext4 or EROFS image"; exit 1; }
+          # The first-stage loader mounts system.img as ext4, EROFS or squashfs.
+          cat > ../pkg/gsi.txt <<EOF
+          name=$name
+          url=$url
+          sha256=$sha
+          EOF
+          sed -i 's/^ *//' ../pkg/gsi.txt; cat ../pkg/gsi.txt
+      - name: Add the installer and notes
+        run: |
+          set -e
+          mkdir -p pkg/tools && cp tools/install-on-mac.sh pkg/tools/ && cp docs/install.md pkg/INSTALL.md
+          cd pkg && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS . && cat SHA256SUMS
+          cd .. && tar -C pkg -cf - . | zstd -q -T0 -19 -o lineage-m4-j713-${{ inputs.build_run }}.tar.zst
+          ls -la lineage-m4-j713-*.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lineage-m4-j713-${{ inputs.build_run }}
+          path: lineage-m4-j713-${{ inputs.build_run }}.tar.zst
+          compression-level: 0
+      - name: Publish a pre-release
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          f=lineage-m4-j713-${{ inputs.build_run }}.tar.zst
+          tag=experimental-${{ inputs.build_run }}
+          body="Experimental, untested LineageOS 23.2 for the MacBook Air (13-inch, M4), next to Gravity. Read INSTALL.md inside the archive first. Apple firmware is not included: the installer copies it from your own Mac. system.img is the LineageOS 23.2 arm64 GSI named in gsi.txt, which the installer downloads and checks."
+          id=$(gh api -X POST repos/${{ github.repository }}/releases -f tag_name=$tag -f target_commitish=${{ github.sha }} \
+               -f name="lineage-m4 experimental ${{ inputs.build_run }}" -f body="$body" -F prerelease=true --jq .id)
+          curl -fsS -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: application/octet-stream" \
+               --data-binary @"$f" "https://uploads.github.com/repos/${{ github.repository }}/releases/$id/assets?name=$f" >/dev/null
+          echo "published $tag"
