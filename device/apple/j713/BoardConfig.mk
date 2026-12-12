@@ -29,3 +29,11 @@ BOARD_KERNEL_CMDLINE += \
 BOARD_MESA3D_GALLIUM_DRIVERS := asahi llvmpipe softpipe
 BOARD_MESA3D_VULKAN_DRIVERS := asahi
 MESA_VK_LIB_SUFFIX_asahi := asahi
+
+# The generic module load lists name a few modules (tun, uinput, ...) that
+# this kernel has built in. Soong refuses to load modules it cannot find, so
+# keep only the names our prebuilt kernel ships as modules.
+BOARD_VENDOR_KERNEL_MODULES_LOAD := \
+    $(filter $(notdir $(BOARD_VENDOR_KERNEL_MODULES)),$(BOARD_VENDOR_KERNEL_MODULES_LOAD))
+BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD := \
+    $(filter $(notdir $(BOARD_VENDOR_RAMDISK_KERNEL_MODULES)),$(BOARD_VENDOR_RAMDISK_KERNEL_MODULES_LOAD))
