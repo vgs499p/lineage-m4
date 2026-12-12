@@ -19,20 +19,67 @@
 [mem 16:29] ram 12040/15701 MB, swap 21210/45055 MB soong_build rss 10283 MB
 [mem 16:30] ram 11395/15701 MB, swap 21841/45055 MB soong_build rss 9697 MB
 [mem 16:31] ram 12059/15701 MB, swap 22527/45055 MB soong_build rss 10200 MB
+[mem 16:32] ram 12024/15701 MB, swap 22527/45055 MB soong_build rss 10114 MB
+[mem 16:33] ram 8676/15701 MB, swap 188/45055 MB soong_build rss 0 MB
+analysis exit 0 after 23 min
 
-== soong.log tail
-2026/12/12 16:10:18.067446 build/soong/ui/logger/logger.go:297: TARGET_2ND_CPU_VARIANT 
-2026/12/12 16:10:18.067448 build/soong/ui/logger/logger.go:297: HOST_OS linux
-2026/12/12 16:10:18.067449 build/soong/ui/logger/logger.go:297: HOST_OS_EXTRA Linux-7.0.0-1018-aws-x86_64-Ubuntu-24.04.5-LTS
-2026/12/12 16:10:18.067451 build/soong/ui/logger/logger.go:297: HOST_CROSS_OS windows
-2026/12/12 16:10:18.067453 build/soong/ui/logger/logger.go:297: BUILD_ID BP4A.251205.006
-2026/12/12 16:10:18.067456 build/soong/ui/logger/logger.go:297: OUT_DIR out
-2026/12/12 16:10:18.067458 build/soong/ui/logger/logger.go:297: SOONG_SDK_SNAPSHOT_TARGET_BUILD_RELEASE 
-2026/12/12 16:10:18.067460 build/soong/ui/logger/logger.go:297: PRODUCT_IS_ATV 
-2026/12/12 16:10:18.067461 build/soong/ui/logger/logger.go:297: PRODUCT_IS_AUTOMOTIVE 
-2026/12/12 16:10:18.067463 build/soong/ui/logger/logger.go:297: WITH_SU 
-2026/12/12 16:10:18.067465 build/soong/ui/logger/logger.go:297: WITH_GMS 
-2026/12/12 16:10:18.067466 build/soong/ui/logger/logger.go:297: GMS_MAKEFILE 
-2026/12/12 16:10:18.067468 build/soong/ui/logger/logger.go:297: MAINLINE_MODULES_MAKEFILE 
-2026/12/12 16:10:18.067471 build/soong/ui/logger/logger.go:297: PRODUCT_SOONG_NAMESPACES external/tinyhal device/mainline/common external/linux-firmware-mainline hardware/mainline/common device/mainline/generic kernel/mainline/configs
-2026/12/12 16:10:18.710132 build/soong/ui/logger/logger.go:290: "soong bootstrap" executing "prebuilts/build-tools/linux-x86/bin/ninja" [prebuilts/build-tools/linux-x86/bin/ninja -d keepdepfile -d stats -o usesphonyoutputs=yes -o preremoveoutputs=yes -w dupbuild=err -w outputdir=err -w missingoutfile=err -j 6 --frontend_file out/.ninja_fifo -f out/soong/bootstrap.ninja out/soong/build.lineage_j713.ninja]
+[ 98% 289/294] including bootable/deprecated-ota/updater/Android.mk
+[ 98% 290/294] including external/mesa/android/Android.mk
+[ 98% 291/294] including hardware/broadcom/wlan/bcmdhd/Android.mk
+[ 99% 292/294] including hardware/mainline/common/libhardware/gralloc/gbm/Android.mk
+[ 99% 293/294] including hardware/synaptics/wlan/synadhd/Android.mk
+[100% 294/294] including out/soong/late-lineage_j713.mk
+[100% 295/295] finishing Make module rules
+[100% 296/296] finishing Make module rules: Adding module dependencies
+[100% 297/297] finishing Make packaging rules
+[ 90% 298/328] including build/make/core/tasks/art-host-tests.mk
+[ 91% 299/328] including build/make/core/tasks/art.mk
+[ 91% 300/328] including build/make/core/tasks/berberis_test.mk
+[ 91% 301/328] including build/make/core/tasks/build_custom_images.mk
+[ 92% 302/328] including build/make/core/tasks/dex_preopt_check.mk
+[ 92% 303/328] including build/make/core/tasks/find-shareduid-violation.mk
+[ 92% 304/328] including build/make/core/tasks/fontchain_lint.mk
+[ 92% 305/328] including build/make/core/tasks/host_init_verifier.mk
+[ 93% 306/328] including build/make/core/tasks/meta-lic.mk
+[ 93% 307/328] including build/make/core/tasks/module-info.mk
+[ 93% 308/328] including build/make/core/tasks/oem_image.mk
+[ 94% 309/328] including build/make/core/tasks/platform_availability_check.mk
+[ 94% 310/328] including build/make/core/tasks/sdk-addon.mk
+[ 94% 311/328] including build/make/core/tasks/sdv.mk
+[ 95% 312/328] including build/make/core/tasks/vendor_module_check.mk
+[ 95% 313/328] including build/make/core/tasks/with-license.mk
+[ 95% 314/328] including vendor/lineage/build/tasks/bacon.mk
+[ 96% 315/328] including vendor/lineage/build/tasks/build-manifest_xml.mk
+[ 96% 316/328] including vendor/lineage/build/tasks/dt_image.mk
+[ 96% 317/328] including vendor/lineage/build/tasks/generate_lineage_sdk_coverage.mk
+[ 96% 318/328] including vendor/lineage/build/tasks/kernel.mk
+vendor/lineage/build/tasks/kernel.mk:195: warning: ***************************************************************
+vendor/lineage/build/tasks/kernel.mk:196: warning: * Using prebuilt kernel binary instead of source              *
+vendor/lineage/build/tasks/kernel.mk:197: warning: * THIS IS DEPRECATED, AND IS NOT ADVISED.                     *
+vendor/lineage/build/tasks/kernel.mk:198: warning: * Please configure your device to download the kernel         *
+vendor/lineage/build/tasks/kernel.mk:199: warning: * source repository to kernel/apple/j713
+vendor/lineage/build/tasks/kernel.mk:200: warning: * for more information                                        *
+vendor/lineage/build/tasks/kernel.mk:201: warning: ***************************************************************
+[ 97% 319/328] including device/generic/goldfish/build/tasks/combine_initramfs.mk
+[ 97% 320/328] including device/mainline/common/build/tasks/prebuilt-kernel-dir.mk
+[ 97% 321/328] including device/mainline/generic/build/tasks/00-kernel_config.mk
+[ 98% 322/328] including device/mainline/generic/build/tasks/01-ramdisk.mk
+[ 98% 323/328] including device/mainline/generic/build/tasks/10-bootmgr-defs.mk
+[ 98% 324/328] including device/mainline/generic/build/tasks/11-bootmgr-configs.mk
+[ 99% 325/328] including device/mainline/generic/build/tasks/12-ukify.mk
+[ 99% 326/328] including device/mainline/generic/build/tasks/20-liveisoimage.mk
+[ 99% 327/328] including device/mainline/generic/build/tasks/90-all_images.mk
+[100% 328/328] finishing Make packaging rules
+[100% 329/329] finishing Make packaging rules: Adding phony targets
+[100% 330/330] finishing Make packaging rules: Checking licensing and SBOM
+[100% 331/331] writing make module actions
+out/build-lineage_j713-package.ninja is missing, regenerating...
+[ 99% 332/334] initializing packaging system
+[ 99% 333/334] including distdir.mk
+[100% 334/334] writing packaging rules
+Starting ninja...
+[100% 335/335] nothing (priority: 1)
+Successfully read the makefiles.
+
+#### build completed successfully (23:34 (mm:ss)) ####
+
