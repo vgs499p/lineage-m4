@@ -1,0 +1,40 @@
+analysis exit 2 after 0 min
+
+05:30:01 ************************************************************
+05:30:01 You are building on a machine with 15.6GB of RAM
+05:30:01 
+05:30:01 The minimum required amount of free memory is around 16GB,
+05:30:01 and even with that, some configurations may not work.
+05:30:01 
+05:30:01 If you run into segfaults or other errors, try reducing your
+05:30:01 -j value.
+05:30:01 ************************************************************
+05:30:01 Build sandboxing disabled due to nsjail error.
+In file included from build/make/core/config.mk:422:
+In file included from build/make/core/envsetup.mk:51:
+build/make/core/release_config.mk:151: error: No release config set for target; please set TARGET_RELEASE, or if building on the command line use 'lunch <target>-<release>-<build_type>', where release is one of: .
+05:30:01 dumpvars failed with: exit status 1
+panic: dumpvars failed with: exit status 1
+
+goroutine 4331 [running]:
+android/soong/ui/logger.(*stdLogger).Fatal(0xc0001c74d0, {0xc006a7b5e0, 0x1, 0x1})
+	build/soong/ui/logger/logger.go:305 +0xbd
+android/soong/ui/build.(*Cmd).fatal(0xc000101320, {0xc003e48990, 0x23})
+	build/soong/ui/build/exec.go:91 +0xee
+android/soong/ui/build.(*Cmd).fatalf(0xc000101320, {0xbfeb7e, 0x12}, {0xc0007115a8, 0x2, 0x2})
+	build/soong/ui/build/exec.go:97 +0x65
+android/soong/ui/build.(*Cmd).reportError(0xc000101320, {0xcc74e0, 0xc00b8518e0})
+	build/soong/ui/build/exec.go:144 +0x1ea
+android/soong/ui/build.(*Cmd).WaitOrFatal(0xc000101320)
+	build/soong/ui/build/exec.go:157 +0x3b
+android/soong/ui/build.dumpMakeVars({0xc0000a0000}, {0xc00009c1c0}, {0x0, 0x0, 0x0}, {0xc000711e70, 0x1, 0x1}, 0x0, {0x0, ...})
+	build/soong/ui/build/dumpvars.go:121 +0x909
+android/soong/ui/build.getProductReleaseConfigMaps({0xc0000a0000}, {0xc00009c1c0}, 0xc00ad860e0)
+	build/soong/ui/build/config.go:656 +0x27d
+android/soong/ui/build.QueryProductReleaseConfigMaps.func1()
+	build/soong/ui/build/config.go:633 +0xab
+created by android/soong/ui/build.QueryProductReleaseConfigMaps in goroutine 1
+	build/soong/ui/build/config.go:631 +0xf0
+
+#### failed to build some targets (2 seconds) ####
+
