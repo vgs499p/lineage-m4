@@ -1,0 +1,145 @@
+# Build the M4 Air's Android images on free GitHub-hosted runners.
+#
+# A full LineageOS build does not fit one 6-hour job on 4 CPUs, so each run
+# compiles for a fixed time, keeps its compiler cache (ccache) in the Actions
+# cache, and starts the next run, which picks up where the last one stopped.
+#
+# Default targets are the vendor side (kernel, ramdisk, vendor, vendor_dlkm,
+# system_dlkm) and the GRUB configs. system.img can come from the LineageOS
+# 23.2 arm64 GSI, or be built here with targets "all_images bootmgr-configs".
+#
+# Apple firmware is never part of the build or its output: the installer
+# copies it on the Mac from the installed system's own firmware folder.
+name: Build images
+on:
+  workflow_dispatch:
+    inputs:
+      branch: {description: LineageOS branch, default: lineage-23.2}
+      targets: {description: Make targets, default: all_vendor_images bootmgr-configs}
+      kernel_run: {description: Run id of the kernel-android build to use, default: '48977898281'}
+      mesa_chain: {description: Use the open Mesa change chain from docs/patches.md, type: boolean, default: false}
+      compile_minutes: {description: Minutes to compile before handing over to the next run, default: '265'}
+      attempt: {description: Run number in the chain (set by the previous run), default: '1'}
+      max_attempts: {description: Stop chaining after this many runs, default: '6'}
+permissions:
+  contents: read
+  actions: write   # to start the next run of the chain
+concurrency:
+  group: build-${{ inputs.branch }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      BRANCH: ${{ inputs.branch }}
+      MESA_CHAIN: ${{ inputs.mesa_chain }}
+      CCACHE_DIR: /build/ccache
+      USE_CCACHE: '1'
+      CCACHE_EXEC: /usr/bin/ccache
+      CCACHE_MAXSIZE: 9G
+      CCACHE_COMPRESSLEVEL: '3'
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: m4}
+      - name: Prepare runner
+        run: bash m4/ci/prepare-runner.sh
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /build/ccache
+          key: ccache-${{ inputs.branch }}-${{ github.run_id }}
+          restore-keys: ccache-${{ inputs.branch }}-
+      - name: Sync source
+        run: bash m4/ci/sync.sh
+      - name: Gravity kernel
+        uses: actions/download-artifact@v4
+        with:
+          pattern: kernel-*
+          run-id: ${{ inputs.kernel_run }}
+          github-token: ${{ github.token }}
+          path: /tmp/kernel
+          merge-multiple: true
+      - name: Unpack kernel and modules
+        run: |
+          set -e
+          cd /tmp/kernel && sha256sum -c SHA256SUMS
+          k=/build/lineage/device/apple/j713-kernel; rm -rf $k; mkdir -p $k /tmp/mod
+          cp Image $k/Image
+          tar -C /tmp/mod -xzf modules.tar.gz
+          find /tmp/mod -name '*.ko.xz' -exec xz -d {} +
+          find /tmp/mod -name '*.ko.zst' -exec zstd -q -d --rm {} +
+          find /tmp/mod -name '*.ko.gz' -exec gzip -d {} +
+          # Android loads modules from one flat directory.
+          find /tmp/mod -name '*.ko' -exec cp -t $k {} +
+          echo "$(ls $k/*.ko | wc -l) modules, duplicates by name: $(find /tmp/mod -name '*.ko' -printf '%f\n' | sort | uniq -d | wc -l)"
+          kdir=$(echo /tmp/mod/lib/modules/*)
+          boot=$(bash /build/lineage/device/mainline/generic/configs/kernel/boot_kernel_modules_finder.sh "$kdir" 2>/dev/null)
+          echo "BOOT_KERNEL_MODULES := $boot" > $k/boot_modules.mk
+          echo "$(echo $boot | wc -w) modules for the first-stage ramdisk"
+          du -sh $k
+      - name: Build
+        id: build
+        working-directory: /build/lineage
+        shell: bash {0}
+        run: |
+          source build/envsetup.sh
+          rel=$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release | head -1)
+          lunch lineage_j713-${rel}-userdebug > /tmp/lunch.log 2>&1 || { cat /tmp/lunch.log; exit 1; }
+          echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_RELEASE=$TARGET_RELEASE"
+          ccache -s | head -8
+          # Keep the build in a cgroup that starts swapping at 11 GB, so the runner
+          # agent keeps enough memory to stay in touch with GitHub.
+          sudo mkdir /sys/fs/cgroup/build
+          echo 11G | sudo tee /sys/fs/cgroup/build/memory.high >/dev/null
+          echo $$ | sudo tee /sys/fs/cgroup/build/cgroup.procs >/dev/null
+          ( while sleep 300; do echo "[$(date +%H:%M)] $(free -m | awk '/Mem/{printf "ram %d MB", $3} /Swap/{printf ", swap %d MB", $3}') $(grep -o '\[ *[0-9]*% [0-9]*/[0-9]*' /tmp/m.log 2>/dev/null | tail -1)"; done ) &
+          export ALLOW_MISSING_DEPENDENCIES=true GOMAXPROCS=2 GOGC=50
+          start=$(date +%s)
+          timeout -s INT ${{ inputs.compile_minutes }}m m -j4 ${{ inputs.targets }} > /tmp/m.log 2>&1; rc=$?
+          echo "make exit $rc after $(( ($(date +%s)-start)/60 )) min"
+          grep -o '\[ *[0-9]*% [0-9]*/[0-9]*\]' /tmp/m.log | tail -1
+          grep -n 'FAILED:\|error:' /tmp/m.log | head -40
+          tail -30 /tmp/m.log
+          ccache -s | head -8
+          echo "rc=$rc" >> $GITHUB_OUTPUT
+          # 124/130: stopped by the time limit, so the next run carries on.
+          case $rc in 0) exit 0;; 124|130) exit 0;; *) exit 1;; esac
+      - name: Save compiler cache
+        if: always() && steps.build.outcome != 'skipped'
+        uses: actions/cache/save@v4
+        with:
+          path: /build/ccache
+          key: ccache-${{ inputs.branch }}-${{ github.run_id }}
+      - name: Collect images
+        if: steps.build.outputs.rc == '0'
+        working-directory: /build/lineage
+        run: |
+          set -e
+          o=out/target/product/j713; d=/tmp/images/android-Generic_arm64; mkdir -p $d
+          for f in kernel ramdisk-all-combined.img vendor.img vendor_dlkm.img system_dlkm.img system.img; do
+            [ -f $o/$f ] && cp $o/$f $d/
+          done
+          [ -d $o/bootmgr-configs ] && cp -r $o/bootmgr-configs /tmp/images/
+          # Never ship Apple firmware: the device copies it on the Mac at install time.
+          find /tmp/images -ipath '*firmware*' -print -delete
+          cd /tmp/images && find . -type f -exec sha256sum {} + | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: steps.build.outputs.rc == '0'
+        with:
+          name: lineage-j713-${{ inputs.branch }}-${{ github.run_id }}
+          path: /tmp/images/
+          retention-days: 30
+      - name: Start the next run
+        if: steps.build.outputs.rc == '124' || steps.build.outputs.rc == '130'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(( ${{ inputs.attempt }} + 1 ))
+          if [ $n -gt ${{ inputs.max_attempts }} ]; then echo "reached ${{ inputs.max_attempts }} runs, stopping"; exit 1; fi
+          gh api -X POST repos/${{ github.repository }}/actions/workflows/build.yml/dispatches -f ref=${{ github.ref_name }} \
+            -f "inputs[branch]=${{ inputs.branch }}" -f "inputs[targets]=${{ inputs.targets }}" \
+            -f "inputs[kernel_run]=${{ inputs.kernel_run }}" -f "inputs[mesa_chain]=${{ inputs.mesa_chain }}" \
+            -f "inputs[compile_minutes]=${{ inputs.compile_minutes }}" -f "inputs[attempt]=$n" \
+            -f "inputs[max_attempts]=${{ inputs.max_attempts }}"
+          echo "started run $n of the chain"

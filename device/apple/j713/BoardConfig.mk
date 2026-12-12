@@ -5,6 +5,15 @@
 # Use our kernel settings instead of building a kernel from source.
 MAINLINE_GENERIC_KERNEL_BOARDCONFIG_MK := device/apple/j713/kernel/board.mk
 
+# Prebuilt Gravity kernel. These must be set before the generic board config,
+# which includes mainline_common's prebuilt-kernel rules first. CI unpacks the
+# kernel, its modules (flat *.ko) and boot_modules.mk into j713-kernel/.
+TARGET_PREBUILT_KERNEL := device/apple/j713-kernel/Image
+TARGET_KERNEL_MIXED_MODE := false
+# BOOT_KERNEL_MODULES: modules for the first-stage ramdisk, listed by
+# device/mainline/generic's boot_kernel_modules_finder.sh at build time.
+-include device/apple/j713-kernel/boot_modules.mk
+
 include device/mainline/generic/Generic_arm64/BoardConfig.mk
 
 # Same hints LineageOS documents for Asahi Macs: firmware comes from the
