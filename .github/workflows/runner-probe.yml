@@ -96,6 +96,8 @@ jobs:
           echo "== after checkout"; df -h /build; sudo compsize -x /build | head -5
           # The build does not need git history; dropping the objects frees ~31 GB.
           rm -rf .repo/project-objects .repo/projects; echo "== git objects removed"; df -h /build
+          # Use the freed space for more swap: Soong's analysis passed 34 GB last time.
+          sudo btrfs filesystem mkswapfile --size 26G /build/swapfile && sudo swapon /build/swapfile && swapon --show
           echo "sync took $(( ($(date +%s)-start)/60 )) min"
           du -s --block-size=1G * 2>/dev/null | sort -rn | head -20
           du -sh .repo . 2>/dev/null; df -h /build
