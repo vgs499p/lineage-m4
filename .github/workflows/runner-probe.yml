@@ -101,7 +101,6 @@ jobs:
             <remove-project name="platform/tools/tradefederation/contrib" optional="true" />
             <remove-project name="platform/tools/tradefederation/prebuilts" optional="true" />
             <remove-project name="platform/external/ltp" optional="true" />
-            <remove-project name="platform/external/autotest" optional="true" />
             <remove-project name="platform/external/linux-kselftest" optional="true" />
             <remove-project name="device/google/cuttlefish" optional="true" />
             <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
@@ -110,7 +109,8 @@ jobs:
           </manifest>
           X
           fi
-          ls .repo/local_manifests          start=$(date +%s)
+          ls .repo/local_manifests
+          start=$(date +%s)
           # Fetch only first, so we can see what is big before checking anything out.
           # Google's server rate-limits busy IP ranges; retry with fewer jobs and a pause.
           for j in 8 4 2; do
