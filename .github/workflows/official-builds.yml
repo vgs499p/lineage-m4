@@ -1,14 +1,18 @@
-# Look for official LineageOS builds of its arm64 PC target.
+# Look for official LineageOS builds of given devices.
 name: Official builds lookup
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      devices: {description: Space-separated device names, default: "virtio_arm64 virtio_x86_64"}
 permissions:
   contents: read
 jobs:
   look:
     runs-on: ubuntu-24.04
     steps:
-      - run: |
-          for d in virtio_arm64 virtio_x86_64; do
+      - env: {DEVICES: "${{ inputs.devices }}"}
+        run: |
+          for d in ${DEVICES:-virtio_arm64 virtio_x86_64}; do
             echo "== $d"
             curl -fsS "https://download.lineageos.org/api/v2/devices/$d/builds" | python3 -c '
           import json,sys
