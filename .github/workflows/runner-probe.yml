@@ -81,7 +81,11 @@ jobs:
           X
           start=$(date +%s)
           # Fetch only first, so we can see what is big before checking anything out.
-          repo sync -n -q -c -j8 --no-tags --no-clone-bundle --optimized-fetch --force-sync || echo "FETCH FAILED"
+          # Google's server rate-limits busy IP ranges; retry with fewer jobs and a pause.
+          for j in 8 4 2; do
+            repo sync -n -q -c -j$j --no-tags --no-clone-bundle --optimized-fetch --force-sync && break
+            echo "FETCH FAILED with -j$j, retrying"; sleep 180
+          done
           echo "fetch took $(( ($(date +%s)-start)/60 )) min"; df -h /build
           echo "== git objects: total and 40 largest projects"
           du -sh .repo/project-objects .repo/projects 2>/dev/null
