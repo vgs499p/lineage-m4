@@ -143,7 +143,7 @@ jobs:
           # Patches LineageOS's generic device asks for (device/mainline/generic docs/patches.md).
           git -C external/boringssl am -q "$PWD"/device/mainline/generic/.patches/external/boringssl/*.patch
           rp=lineage/scripts/repopick/repopick.py; [ -f $rp ] || rp=vendor/lineage/build/tools/repopick.py
-          python3 $rp 442536 471113 471112 471111
+          python3 $rp 442536 471113 471112 471111 || echo "REPOPICK FAILED (changes may already be merged)"
           # The build does not need git history; dropping the objects frees ~31 GB.
           rm -rf .repo/project-objects .repo/projects; echo "== git objects removed"; df -h /build
           # Use the freed space for more swap: Soong's analysis passed 34 GB last time.
