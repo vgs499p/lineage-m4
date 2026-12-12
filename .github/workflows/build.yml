@@ -74,7 +74,8 @@ jobs:
           find /tmp/mod -name '*.ko' -exec cp -t $k {} +
           echo "$(ls $k/*.ko | wc -l) modules, duplicates by name: $(find /tmp/mod -name '*.ko' -printf '%f\n' | sort | uniq -d | wc -l)"
           kdir=$(echo /tmp/mod/lib/modules/*)
-          boot=$(bash /build/lineage/device/mainline/generic/configs/kernel/boot_kernel_modules_finder.sh "$kdir" 2>/dev/null)
+          # The finder can name a module twice (by name and by folder); make lists each once.
+          boot=$(bash /build/lineage/device/mainline/generic/configs/kernel/boot_kernel_modules_finder.sh "$kdir" 2>/dev/null | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')
           echo "BOOT_KERNEL_MODULES := $boot" > $k/boot_modules.mk
           echo "$(echo $boot | wc -w) modules for the first-stage ramdisk"
           du -sh $k
