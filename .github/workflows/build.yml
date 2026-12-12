@@ -116,14 +116,14 @@ jobs:
         working-directory: /build/lineage
         run: |
           set -e
-          o=out/target/product/j713; d=/tmp/images/android-Generic_arm64; mkdir -p $d
+          o=out/target/product/j713; d=/tmp/images/android-j713; mkdir -p $d
           for f in kernel ramdisk-all-combined.img vendor.img vendor_dlkm.img system_dlkm.img system.img; do
             [ -f $o/$f ] && cp $o/$f $d/
           done
           [ -d $o/bootmgr-configs ] && cp -r $o/bootmgr-configs /tmp/images/
           # Never ship Apple firmware: the device copies it on the Mac at install time.
           find /tmp/images -ipath '*firmware*' -print -delete
-          cd /tmp/images && find . -type f -exec sha256sum {} + | tee SHA256SUMS
+          cd /tmp/images && find . -type f -exec sha256sum {} + > /tmp/SHA256SUMS && mv /tmp/SHA256SUMS . && cat SHA256SUMS
       - uses: actions/upload-artifact@v4
         if: steps.build.outputs.rc == '0'
         with:
