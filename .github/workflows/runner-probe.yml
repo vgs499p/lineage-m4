@@ -7,13 +7,17 @@ on:
     inputs:
       branch: {description: LineageOS branch, default: lineage-24.0}
       analyze: {description: Run Soong analysis (m nothing), type: boolean, default: true}
+      product: {description: Lunch product, default: lineage_j713}
+      trim: {description: Leave out kernels, qcom, trusty and test suites, type: boolean, default: true}
 permissions:
-  contents: read
+  contents: write   # only to push the memory trail to a probe-log branch
 jobs:
   probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 350
     steps:
+      - uses: actions/checkout@v4
+        with: {path: m4}
       - name: Machine
         run: |
           nproc; free -g; df -h / /mnt; lsblk
@@ -67,8 +71,13 @@ jobs:
         working-directory: /build
         run: |
           mkdir lineage && cd lineage
+          groups=default,-darwin,-mips,-notdefault
+          # Soong loads every Android.bp in the tree, so leaving out unused kernels,
+          # Qualcomm/Trusty trees and test suites lowers its memory use.
+          ${{ inputs.trim }} && groups=$groups,-kernel-platform,-qcom,-trusty,-tradefed,-vts,-cts,-pixel,-sysui-studio
+          echo "groups: $groups"
           repo init -q -u https://github.com/LineageOS/android.git -b "${{ inputs.branch }}" --git-lfs \
-            --depth=1 -g default,-darwin,-mips,-notdefault --no-clone-bundle
+            --depth=1 -g $groups --no-clone-bundle
           mkdir -p .repo/local_manifests
           cat > .repo/local_manifests/virt.xml <<'X'
           <?xml version="1.0" encoding="UTF-8"?>
@@ -79,7 +88,29 @@ jobs:
             <project path="device/virt/virt-common" name="android_device_virt_virt-common" remote="lgh" revision="${{ inputs.branch }}" />
           </manifest>
           X
-          start=$(date +%s)
+          if ${{ inputs.trim }}; then
+            cat > .repo/local_manifests/trim.xml <<'X'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <manifest>
+            <remove-project name="platform/cts" optional="true" />
+            <remove-project name="platform/platform_testing" optional="true" />
+            <remove-project name="platform/test/cts-root" optional="true" />
+            <remove-project name="platform/test/mlts/benchmark" optional="true" />
+            <remove-project name="platform/test/mlts/models" optional="true" />
+            <remove-project name="platform/tools/tradefederation" optional="true" />
+            <remove-project name="platform/tools/tradefederation/contrib" optional="true" />
+            <remove-project name="platform/tools/tradefederation/prebuilts" optional="true" />
+            <remove-project name="platform/external/ltp" optional="true" />
+            <remove-project name="platform/external/autotest" optional="true" />
+            <remove-project name="platform/external/linux-kselftest" optional="true" />
+            <remove-project name="device/google/cuttlefish" optional="true" />
+            <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
+            <remove-project name="device/google/cuttlefish_vmm" optional="true" />
+            <remove-project name="LineageOS/android_device_google_car" optional="true" />
+          </manifest>
+          X
+          fi
+          ls .repo/local_manifests          start=$(date +%s)
           # Fetch only first, so we can see what is big before checking anything out.
           # Google's server rate-limits busy IP ranges; retry with fewer jobs and a pause.
           for j in 8 4 2; do
@@ -98,6 +129,8 @@ jobs:
           rm -rf .repo/project-objects .repo/projects; echo "== git objects removed"; df -h /build
           # Use the freed space for more swap: Soong's analysis passed 34 GB last time.
           sudo btrfs filesystem mkswapfile --size 26G /build/swapfile && sudo swapon /build/swapfile && swapon --show
+          # Our 64-bit-only M4 Air product (half the native variants of virtio_arm64).
+          mkdir -p device/apple && cp -r "$GITHUB_WORKSPACE/m4/device/apple/j713" device/apple/
           echo "sync took $(( ($(date +%s)-start)/60 )) min"
           du -s --block-size=1G * 2>/dev/null | sort -rn | head -20
           du -sh .repo . 2>/dev/null; df -h /build
@@ -111,14 +144,30 @@ jobs:
           find build/release vendor/lineage -name 'release_config_map.textproto' 2>/dev/null | head
           rel=$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release 2>/dev/null | head -1)
           echo "release: ${rel:-unknown}"
-          lunch lineage_virtio_arm64-${rel}-userdebug > /tmp/lunch.log 2>&1; tail -15 /tmp/lunch.log
+          lunch ${{ inputs.product }}-${rel}-userdebug > /tmp/lunch.log 2>&1; tail -15 /tmp/lunch.log
           echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_RELEASE=$TARGET_RELEASE"
-          # Print memory once a minute so a dying runner still leaves a trail.
-          ( while sleep 60; do echo "[mem $(date +%H:%M)] $(free -m | awk '/Mem/{printf "ram %d/%d MB", $3, $2} /Swap/{printf ", swap %d/%d MB", $3, $2}')"; done ) &
-          # Fewer Go threads and earlier garbage collection lower Soong's peak memory.
-          export GOMAXPROCS=2 GOGC=50
+          # Memory trail: printed, and pushed to a branch every 5 min, so a lost runner still leaves it.
+          log=/tmp/trail.log
+          git clone -q --depth 1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/trail
+          ( cd /tmp/trail && git checkout -q --orphan probe-log-${{ github.run_id }} && git rm -rqf . )
+          ( n=0; while sleep 60; do
+              echo "[mem $(date +%H:%M)] $(free -m | awk '/Mem/{printf "ram %d/%d MB", $3, $2} /Swap/{printf ", swap %d/%d MB", $3, $2}') soong_build rss $(ps -C soong_build -o rss= | awk '{s+=$1} END{printf "%d MB", s/1024}')" | tee -a $log
+              n=$((n+1)); if [ $((n % 5)) = 1 ]; then
+                { cat $log; echo; echo "== soong.log tail"; tail -15 out/soong.log 2>/dev/null; } > /tmp/trail/trail.txt
+                ( cd /tmp/trail && git add trail.txt && git commit -qm "trail $(date +%H:%M)" && git push -qf origin HEAD ) >/dev/null 2>&1
+              fi
+            done ) &
+          # Fence the build into a cgroup that starts swapping at 11 GB, so the
+          # runner agent keeps enough memory to stay in touch with GitHub.
+          sudo mkdir /sys/fs/cgroup/build
+          echo 11G | sudo tee /sys/fs/cgroup/build/memory.high >/dev/null
+          echo $$ | sudo tee /sys/fs/cgroup/build/cgroup.procs >/dev/null
+          cat /proc/self/cgroup
+          export ALLOW_MISSING_DEPENDENCIES=true GOMAXPROCS=2 GOGC=50
           start=$(date +%s)
           m nothing > /tmp/m.log 2>&1; rc=$?
           tail -40 /tmp/m.log; tail -30 out/soong.log 2>/dev/null
-          echo "analysis exit $rc after $(( ($(date +%s)-start)/60 )) min"
+          echo "analysis exit $rc after $(( ($(date +%s)-start)/60 )) min" | tee -a $log
+          { cat $log; echo; tail -60 /tmp/m.log; } > /tmp/trail/trail.txt
+          ( cd /tmp/trail && git add trail.txt && git commit -qm final && git push -qf origin HEAD ) || true
           du -sh out 2>/dev/null; df -h /build; free -g
