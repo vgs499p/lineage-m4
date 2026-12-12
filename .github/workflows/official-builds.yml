@@ -1,0 +1,19 @@
+# Look for official LineageOS builds of its arm64 PC target.
+name: Official builds lookup
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          for d in virtio_arm64 virtio_x86_64; do
+            echo "== $d"
+            curl -fsS "https://download.lineageos.org/api/v2/devices/$d/builds" | python3 -c '
+          import json,sys
+          for b in json.load(sys.stdin)[:3]:
+              print(b.get("version"), b.get("date"), b.get("os_patch_level"))
+              for f in b.get("files", []): print("   ", f.get("filename"), f.get("size"), f.get("url"))
+          ' || echo "none"
+          done
