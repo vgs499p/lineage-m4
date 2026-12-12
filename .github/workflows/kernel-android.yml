@@ -38,6 +38,30 @@ jobs:
             [ -s "../srpm/$p" ] || { echo "skip empty $p"; continue; }
             echo "apply $p"; patch -p1 -s --no-backup-if-mismatch < "../srpm/$p"
           done < ../patch-order.txt
+      - name: Android patches LineageOS lists for mainline kernels
+        working-directory: linux
+        run: |
+          # From LineageOS's mainline device notes (device/xiaomi/mi7150-mainline):
+          # USB gadget uevents, and the memfd-ashmem shim that Android's media
+          # codecs and framebuffer graphics rely on.
+          base=https://android.googlesource.com/kernel/common-patches/+/refs/heads/main-kernel/android-mainline
+          for p in ANDROID-usb-gadget-configfs-Add-Uevent-to-notify-userspace.patch \
+                   ANDROID-mm-memfd-ashmem-shim-Introduce-shim-layer.patch \
+                   ANDROID-mm-shmem-Use-memfd-ashmem-shim-ioctl-handler.patch; do
+            curl -fsSL "$base/$p?format=TEXT" | base64 -d > "../$p"
+            echo "apply $p ($(sha256sum < "../$p" | cut -c1-16))"
+            patch -p1 --no-backup-if-mismatch < "../$p"
+          done
+          # LineageOS's documented edit: the shim must not depend on the old C ashmem driver.
+          python3 - <<'PY'
+          import re
+          s=open('mm/Kconfig').read()
+          i=s.index('config MEMFD_ASHMEM_SHIM'); j=s.find('\nconfig ',i+1); j=len(s) if j<0 else j
+          blk=re.sub(r'\n\s*depends on ASHMEM_C\b[^\n]*','',s[i:j])
+          blk=re.sub(r'(depends on [^\n]*?)\s*&&\s*ASHMEM_C\b','\\1',blk)
+          open('mm/Kconfig','w').write(s[:i]+blk+s[j:])
+          print(blk)
+          PY
       - name: Configure (Gravity 16K config + AOSP android-base)
         working-directory: linux
         run: |
@@ -52,7 +76,7 @@ jobs:
           sed -i 's/^CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-android-m4"/' .config
           echo "== Requested options that did not stick"
           python3 ../tools/check-kconfig.py .config ../android.fragment | tee ../config-report.md
-          grep -E '^CONFIG_(ARM64_16K_PAGES|ANDROID_BINDER_IPC|ANDROID_BINDERFS|ANDROID_BINDER_DEVICES|UINPUT|RUST|DRM_APPLE|DRM_ASAHI)[= ]' .config
+          grep -E '^CONFIG_(ARM64_16K_PAGES|ANDROID_BINDER_IPC|ANDROID_BINDERFS|ANDROID_BINDER_DEVICES|UINPUT|RUST|DRM_APPLE|DRM_ASAHI|MEMFD_ASHMEM_SHIM)[= ]' .config
       - uses: actions/cache@v4
         with:
           path: ccache
