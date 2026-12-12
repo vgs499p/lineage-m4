@@ -1,18 +1,63 @@
 [mem 13:24] ram 2031/15983 MB, swap 146/45055 MB soong_build rss 0 MB
+analysis exit 1 after 1 min
 
-== soong.log tail
-2026/12/12 13:23:57.050378 build/soong/ui/logger/logger.go:297: TARGET_2ND_CPU_VARIANT 
-2026/12/12 13:23:57.050383 build/soong/ui/logger/logger.go:297: HOST_OS linux
-2026/12/12 13:23:57.050388 build/soong/ui/logger/logger.go:297: HOST_OS_EXTRA Linux-7.0.0-1020-azure-x86_64-Ubuntu-24.04.5-LTS
-2026/12/12 13:23:57.050392 build/soong/ui/logger/logger.go:297: HOST_CROSS_OS windows
-2026/12/12 13:23:57.050401 build/soong/ui/logger/logger.go:297: BUILD_ID BP4A.251205.006
-2026/12/12 13:23:57.050408 build/soong/ui/logger/logger.go:297: OUT_DIR out
-2026/12/12 13:23:57.050413 build/soong/ui/logger/logger.go:297: SOONG_SDK_SNAPSHOT_TARGET_BUILD_RELEASE 
-2026/12/12 13:23:57.050418 build/soong/ui/logger/logger.go:297: PRODUCT_IS_ATV 
-2026/12/12 13:23:57.050422 build/soong/ui/logger/logger.go:297: PRODUCT_IS_AUTOMOTIVE 
-2026/12/12 13:23:57.050427 build/soong/ui/logger/logger.go:297: WITH_SU 
-2026/12/12 13:23:57.050432 build/soong/ui/logger/logger.go:297: WITH_GMS 
-2026/12/12 13:23:57.050437 build/soong/ui/logger/logger.go:297: GMS_MAKEFILE 
-2026/12/12 13:23:57.050442 build/soong/ui/logger/logger.go:297: MAINLINE_MODULES_MAKEFILE 
-2026/12/12 13:23:57.050447 build/soong/ui/logger/logger.go:297: PRODUCT_SOONG_NAMESPACES external/tinyhal device/mainline/common external/linux-firmware-mainline hardware/mainline/common device/mainline/generic kernel/mainline/configs
-2026/12/12 13:23:57.860984 build/soong/ui/logger/logger.go:290: "soong bootstrap" executing "prebuilts/build-tools/linux-x86/bin/ninja" [prebuilts/build-tools/linux-x86/bin/ninja -d keepdepfile -d stats -o usesphonyoutputs=yes -o preremoveoutputs=yes -w dupbuild=err -w outputdir=err -w missingoutfile=err -j 6 --frontend_file out/.ninja_fifo -f out/soong/bootstrap.ninja out/soong/build.lineage_j713.ninja]
+[ 82% 232/282] compile out/host/linux-x86/bin/go/soong-lineage-generator/pkg/lineage/soong/generator.a
+[ 82% 233/282] compile out/host/linux-x86/bin/go/soong-fs_config/pkg/android/soong/fs_config.a
+[ 82% 234/282] compile out/host/linux-x86/bin/go/soong-libchrome/pkg/android/soong/external/libchrome.a
+[ 83% 235/282] compile out/host/linux-x86/bin/go/soong-lineage-mkdir/pkg/lineage/soong/mkdir.a
+[ 83% 236/282] compile out/host/linux-x86/bin/go/soong-robolectric/pkg/android/soong/robolectric.a
+[ 84% 237/282] compile out/host/linux-x86/bin/go/soong-provenance/pkg/android/soong/provenance.a
+[ 84% 238/282] compile out/host/linux-x86/bin/go/soong-phony/pkg/android/soong/phony.a
+[ 84% 239/282] compile out/host/linux-x86/bin/go/soong-rust-config/pkg/android/soong/rust/config.a
+[ 85% 240/282] compile out/host/linux-x86/bin/go/soong-snapshot/pkg/android/soong/snapshot.a
+[ 85% 241/282] compile out/host/linux-x86/bin/go/soong-tradefed/pkg/android/soong/tradefed.a
+[ 85% 242/282] compile out/host/linux-x86/bin/go/soong-xml/pkg/android/soong/xml.a
+[ 86% 243/282] compile out/host/linux-x86/bin/go/soong-wayland-protocol-codegen/pkg/android/soong/external/wayland-protocol.a
+[ 86% 244/282] compile out/host/linux-x86/bin/go/soong-cc/pkg/android/soong/cc.a
+[ 86% 245/282] compile out/host/linux-x86/bin/go/arm_compute_library_nn_driver/pkg/arm_compute_library_nn_driver.a
+[ 87% 246/282] compile out/host/linux-x86/bin/go/soong-bpf/pkg/android/soong/bpf.a
+[ 87% 247/282] compile out/host/linux-x86/bin/go/soong-android-sdk/pkg/android/soong/android_sdk.a
+[ 87% 248/282] compile out/host/linux-x86/bin/go/cuttlefish-soong-rules/pkg/android/soong/cuttlefish.a
+[ 88% 249/282] compile out/host/linux-x86/bin/go/soong-clang-prebuilts/pkg/android/soong/prebuilts/clang/host/linux-x86/clangprebuilts.a
+[ 88% 250/282] compile out/host/linux-x86/bin/go/soong-clang/pkg/android/soong/external/clang.a
+[ 89% 251/282] compile out/host/linux-x86/bin/go/soong-kernel/pkg/android/soong/kernel.a
+[ 89% 252/282] compile out/host/linux-x86/bin/go/soong-linkerconfig/pkg/android/soong/linkerconfig.a
+[ 89% 253/282] compile out/host/linux-x86/bin/go/soong-libbpf/pkg/android/soong/bpf/libbpf.a
+[ 90% 254/282] compile out/host/linux-x86/bin/go/soong-llvm/pkg/android/soong/external/llvm.a
+[ 90% 255/282] compile out/host/linux-x86/bin/go/soong-python/pkg/android/soong/python.a
+[ 90% 256/282] compile out/host/linux-x86/bin/go/soong-rust/pkg/android/soong/rust.a
+[ 91% 257/282] compile out/host/linux-x86/bin/go/soong-rust-prebuilts/pkg/android/soong/prebuilts/rust/rustprebuilts.a
+[ 91% 258/282] compile out/host/linux-x86/bin/go/soong-java/pkg/android/soong/java.a
+[ 91% 259/282] compile out/host/linux-x86/bin/go/soong-ci-tests/pkg/android/soong/ci_tests.a
+[ 92% 260/282] compile out/host/linux-x86/bin/go/hidl-soong-rules/pkg/android/soong/hidl.a
+[ 92% 261/282] compile out/host/linux-x86/bin/go/soong-api/pkg/android/soong/api.a
+[ 92% 262/282] compile out/host/linux-x86/bin/go/soong-suite-harness/pkg/android/soong/tradefed/suite_harness.a
+[ 93% 263/282] compile out/host/linux-x86/bin/go/soong-aconfig-codegen/pkg/android/soong/aconfig/codegen.a
+[ 93% 264/282] compile out/host/linux-x86/bin/go/soong-sh/pkg/android/soong/sh.a
+[ 93% 265/282] compile out/host/linux-x86/bin/go/aidl-soong-rules/pkg/android/soong/aidl.a
+[ 94% 266/282] compile out/host/linux-x86/bin/go/soong-systemfeatures/pkg/android/soong/systemfeatures.a
+[ 94% 267/282] compile out/host/linux-x86/bin/go/soong-tradefed-modules/pkg/android/soong/tradefed_modules.a
+[ 95% 268/282] compile out/host/linux-x86/bin/go/soong-filesystem/pkg/android/soong/filesystem.a
+[ 95% 269/282] compile out/host/linux-x86/bin/go/xsdc-soong-rules/pkg/android/soong/xsdc.a
+[ 95% 270/282] compile out/host/linux-x86/bin/go/soong-sysprop/pkg/android/soong/sysprop.a
+[ 96% 271/282] compile out/host/linux-x86/bin/go/soong-test_suites/pkg/android/soong/test_suites.a
+[ 96% 272/282] compile out/host/linux-x86/bin/go/soong-unbundled/pkg/android/soong/unbundled.a
+[ 96% 273/282] compile out/host/linux-x86/bin/go/soong-selinux/pkg/android/soong/selinux.a
+[ 97% 274/282] compile out/host/linux-x86/bin/go/soong-fsgen/pkg/android/soong/fsgen.a
+[ 97% 275/282] compile out/host/linux-x86/bin/go/vintf-compatibility-matrix-soong-rules/pkg/android/soong/vintf-compatibility-matrix.a
+[ 97% 276/282] compile out/host/linux-x86/bin/go/soong-apex/pkg/android/soong/apex.a
+[ 98% 277/282] compile out/host/linux-x86/bin/go/soong-art/pkg/android/soong/art.a
+[ 98% 278/282] compile out/host/linux-x86/bin/go/soong-sdk/pkg/android/soong/sdk.a
+[ 98% 279/282] compile out/host/linux-x86/bin/go/soong_build/pkg/soong_build.a
+[ 99% 280/282] link out/host/linux-x86/bin/go/soong_build/pkg/soong_build
+[ 99% 281/282] cp out/host/linux-x86/bin/soong_build
+[100% 282/282] analyzing Android.bp files and generating ninja file at out/soong/build.lineage_j713.ninja
+FAILED: out/soong/build.lineage_j713.ninja
+cd "$(dirname "out/host/linux-x86/bin/soong_build")" && BUILDER="$PWD/$(basename "out/host/linux-x86/bin/soong_build")" && cd / && env -i  "$BUILDER"     --top "$TOP"     --soong_out "out/soong"     --out "out"     --soong_variables out/soong/soong.lineage_j713.variables -o out/soong/build.lineage_j713.ninja --kati_suffix -lineage_j713 --kati_enabled -l out/.module_paths/Android.bp.list --available_env out/soong/soong.environment.available --used_env out/soong/soong.environment.used.lineage_j713.build Android.bp
+error: frameworks/base/libs/WindowManager/Shell/tests/flicker/pip/Android.bp:84:1: unrecognized module type "csuite_test"
+error: art/test/Android.bp:1456:1: unrecognized module type "csuite_test"
+ninja: build stopped: subcommand failed.
+13:25:04 soong bootstrap failed with: exit status 1
+
+#### failed to build some targets (01:10 (mm:ss)) ####
+
