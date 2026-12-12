@@ -84,10 +84,9 @@ jobs:
           <?xml version="1.0" encoding="UTF-8"?>
           <manifest>
             <remote name="lgh" fetch="https://github.com/LineageOS/" />
-            <project path="device/virt/virtio_arm64" name="android_device_virt_virtio_arm64" remote="lgh" revision="${{ inputs.branch }}" />
-            <project path="device/virt/virtio-common" name="android_device_virt_virtio-common" remote="lgh" revision="${{ inputs.branch }}" />
-            <project path="device/virt/virt-common" name="android_device_virt_virt-common" remote="lgh" revision="${{ inputs.branch }}" />
-            <!-- virt-common's own dependencies (lineage.dependencies); kernel/virt/virtio is left out so the prebuilt kernel is used. -->
+            <!-- LineageOS's generic mainline-kernel device (which supports Asahi Macs) and its dependencies. -->
+            <project path="device/mainline/generic" name="android_device_mainline_generic" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="external/tinyhal" name="android_external_tinyhal" remote="lgh" revision="${{ inputs.branch }}" />
             <project path="device/mainline/common" name="android_device_mainline_common" remote="lgh" revision="${{ inputs.branch }}" />
             <project path="hardware/mainline/common" name="android_hardware_mainline_common" remote="lgh" revision="${{ inputs.branch }}" />
             <project path="external/mesa" name="android_external_mesa" remote="lgh" revision="${{ inputs.branch }}" />
@@ -120,8 +119,6 @@ jobs:
             <remove-project name="kernel/tests" optional="true" />
             <remove-project name="platform/external/ltp" optional="true" />
             <remove-project name="platform/external/linux-kselftest" optional="true" />
-            <remove-project name="device/google/cuttlefish" optional="true" />
-            <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
             <remove-project name="device/google/cuttlefish_vmm" optional="true" />
             <remove-project name="device/google/trout" optional="true" />
             <remove-project name="LineageOS/android_device_google_car" optional="true" />
@@ -148,8 +145,10 @@ jobs:
           rm -rf .repo/project-objects .repo/projects; echo "== git objects removed"; df -h /build
           # Use the freed space for more swap: Soong's analysis passed 34 GB last time.
           sudo btrfs filesystem mkswapfile --size 26G /build/swapfile && sudo swapon /build/swapfile && swapon --show
-          # Our 64-bit-only M4 Air product (half the native variants of virtio_arm64).
+          # Our 64-bit-only M4 Air product, a layer on Generic_arm64.
           mkdir -p device/apple && cp -r "$GITHUB_WORKSPACE/m4/device/apple/j713" device/apple/
+          # Analysis only: a placeholder where CI puts the Gravity kernel for real builds.
+          mkdir -p device/apple/j713-kernel && touch device/apple/j713-kernel/Image
           echo "sync took $(( ($(date +%s)-start)/60 )) min"
           du -s --block-size=1G * 2>/dev/null | sort -rn | head -20
           du -sh .repo . 2>/dev/null; df -h /build
@@ -166,12 +165,12 @@ jobs:
           lunch ${{ inputs.product }}-${rel}-userdebug > /tmp/lunch.log 2>&1
           if [ -z "$TARGET_PRODUCT" ]; then
             echo "== lunch failed"; grep -v '^\s\|^goroutine\|^android/soong\|^created by' /tmp/lunch.log | head -40
-            echo "== product files found"; grep -E 'apple|virt' out/.module_paths/AndroidProducts.mk.list
+            echo "== product files found"; grep -E 'apple|mainline' out/.module_paths/AndroidProducts.mk.list
             echo "== product config errors"
             TARGET_PRODUCT=${{ inputs.product }} TARGET_RELEASE=$rel TARGET_BUILD_VARIANT=userdebug \
               build/soong/soong_ui.bash --dumpvar-mode TARGET_DEVICE 2>&1 | grep -v '^\s\|^goroutine\|^android/soong\|^created by' | head -40
-            echo "== falling back to lineage_virtio_arm64"
-            lunch lineage_virtio_arm64-${rel}-userdebug > /tmp/lunch.log 2>&1
+            echo "== falling back to lineage_Generic_arm64"
+            lunch lineage_Generic_arm64-${rel}-userdebug > /tmp/lunch.log 2>&1
           fi
           tail -15 /tmp/lunch.log
           echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_RELEASE=$TARGET_RELEASE"

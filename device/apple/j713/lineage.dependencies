@@ -1,10 +1,6 @@
 [
   {
-    "repository": "android_device_virt_virtio-common",
-    "target_path": "device/virt/virtio-common"
-  },
-  {
-    "repository": "android_device_virt_virtio_arm64",
-    "target_path": "device/virt/virtio_arm64"
+    "repository": "android_device_mainline_generic",
+    "target_path": "device/mainline/generic"
   }
 ]

@@ -2,32 +2,26 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
-DEVICE_PATH := device/apple/j713
+TARGET_DEVICE_PATH := device/apple/j713
 
-# Kernel: Gravity's 7.3 kernel rebuilt with Android options (kernel-android.yml).
-# CI copies Image and modules to
-# device/virt/kernel-virtio/gravity/arm64/16k/ before the build.
-TARGET_PREBUILT_KERNEL_ARCH := arm64
-TARGET_PREBUILT_KERNEL_USE := gravity
-TARGET_PREBUILT_KERNEL_PAGE_SIZE := 16k
+# Kernel: Gravity's 7.3 kernel rebuilt with Android options
+# (.github/workflows/kernel-android.yml). CI unpacks Image and the
+# modules (flat, *.ko) into device/apple/j713-kernel/ before the build.
+TARGET_PREBUILT_KERNEL := device/apple/j713-kernel/Image
+TARGET_KERNEL_MIXED_MODE := false
 
-# Inherit LineageOS's virtio PC setup (GRUB, Mesa, drm_hwcomposer, minigbm,
-# desktop-mode overlays, GSI-from-disk boot entries).
-$(call inherit-product, device/virt/virtio-common/device-common.mk)
+# Inherit LineageOS's generic mainline-kernel device.
+$(call inherit-product, device/mainline/generic/device.mk)
 
-# 16K memory pages.
-PRODUCT_MAX_PAGE_SIZE_SUPPORTED := 16384
-PRODUCT_NO_BIONIC_PAGE_SIZE_MACRO := true
+# Audio (same generic tinyhal config as Generic_arm64). Speakers stay
+# behind Gravity's beatdropd and the kernel's speaker-protection lock.
+PRODUCT_COPY_FILES += \
+    device/mainline/generic/configs/audio/audio.generic.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio.j713.xml
 
-# Only run 64-bit apps, also when booting a GSI that ships 32-bit libraries.
+# A 23.2 GSI still ships 32-bit libraries; tell it to run 64-bit apps only.
 PRODUCT_VENDOR_PROPERTIES += \
     ro.vendor.product.cpu.abilist=arm64-v8a \
     ro.vendor.product.cpu.abilist32= \
-    ro.vendor.product.cpu.abilist64=arm64-v8a
-
-# Speakers: Gravity's beatdropd owns the speaker PCM and keeps the kernel's
-# speaker-protection lease. It runs unchanged; the audio HAL talks to it.
-# (Packaging and the HAL client are not written yet.)
-
-PRODUCT_SOONG_NAMESPACES += \
-    $(DEVICE_PATH)
+    ro.vendor.product.cpu.abilist64=arm64-v8a \
+    ro.soc.manufacturer=Apple \
+    ro.soc.model=M4
