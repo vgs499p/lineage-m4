@@ -154,7 +154,17 @@ jobs:
           find build/release vendor/lineage -name 'release_config_map.textproto' 2>/dev/null | head
           rel=$(sed -n 's/^aosp_target_release=//p' vendor/lineage/vars/aosp_target_release 2>/dev/null | head -1)
           echo "release: ${rel:-unknown}"
-          lunch ${{ inputs.product }}-${rel}-userdebug > /tmp/lunch.log 2>&1; tail -15 /tmp/lunch.log
+          lunch ${{ inputs.product }}-${rel}-userdebug > /tmp/lunch.log 2>&1
+          if [ -z "$TARGET_PRODUCT" ]; then
+            echo "== lunch failed"; grep -v '^\s\|^goroutine\|^android/soong\|^created by' /tmp/lunch.log | head -40
+            echo "== product files found"; grep -E 'apple|virt' out/.module_paths/AndroidProducts.mk.list
+            echo "== product config errors"
+            TARGET_PRODUCT=${{ inputs.product }} TARGET_RELEASE=$rel TARGET_BUILD_VARIANT=userdebug \
+              build/soong/soong_ui.bash --dumpvar-mode TARGET_DEVICE 2>&1 | grep -v '^\s\|^goroutine\|^android/soong\|^created by' | head -40
+            echo "== falling back to lineage_virtio_arm64"
+            lunch lineage_virtio_arm64-${rel}-userdebug > /tmp/lunch.log 2>&1
+          fi
+          tail -15 /tmp/lunch.log
           echo "TARGET_PRODUCT=$TARGET_PRODUCT TARGET_RELEASE=$TARGET_RELEASE"
           # Memory trail: printed, and pushed to a branch every 5 min, so a lost runner still leaves it.
           log=/tmp/trail.log
