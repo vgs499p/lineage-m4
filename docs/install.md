@@ -18,9 +18,13 @@ What stays as it is:
 - An empty partition of 12 GB or more, formatted ext4 or f2fs, that Gravity can
   mount. Make it with free disk space you already have. Do not shrink, move or
   delete Apple's partitions (the iBoot system container, the macOS container and the recovery container).
-- The release files, unpacked into one folder: `android-j713/` (kernel,
-  ramdisk-all-combined.img, system.img, vendor.img, vendor_dlkm.img,
-  system_dlkm.img), `bootmgr-configs/` and `SHA256SUMS`.
+- The package, unpacked into one folder
+  (`mkdir ~/lineage-m4-release && zstd -dc lineage-m4-j713-*.tar.zst | tar -xC ~/lineage-m4-release`).
+  It holds `android-j713/` (kernel, ramdisk-all-combined.img, vendor.img,
+  vendor_dlkm.img, system_dlkm.img), `bootmgr-configs/`, `gsi.txt`,
+  `tools/install-on-mac.sh` and `SHA256SUMS`.
+- An internet connection: the install script downloads the LineageOS 23.2
+  arm64 GSI named in `gsi.txt` (about 1.5 GB) and uses it as system.img.
 
 ## Install
 
