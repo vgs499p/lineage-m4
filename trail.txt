@@ -44,20 +44,67 @@
 [mem 15:34] ram 12049/15983 MB, swap 22527/45055 MB soong_build rss 10804 MB
 [mem 15:35] ram 11931/15983 MB, swap 22527/45055 MB soong_build rss 10674 MB
 [mem 15:36] ram 12031/15983 MB, swap 22527/45055 MB soong_build rss 10819 MB
+[mem 15:37] ram 11964/15983 MB, swap 22527/45055 MB soong_build rss 10736 MB
+[mem 15:38] ram 2648/15983 MB, swap 145/45055 MB soong_build rss 0 MB
+analysis exit 1 after 48 min
 
-== soong.log tail
-2026/12/12 14:49:59.648775 build/soong/ui/logger/logger.go:297: TARGET_2ND_CPU_VARIANT 
-2026/12/12 14:49:59.648781 build/soong/ui/logger/logger.go:297: HOST_OS linux
-2026/12/12 14:49:59.648787 build/soong/ui/logger/logger.go:297: HOST_OS_EXTRA Linux-7.0.0-1020-azure-x86_64-Ubuntu-24.04.5-LTS
-2026/12/12 14:49:59.648797 build/soong/ui/logger/logger.go:297: HOST_CROSS_OS windows
-2026/12/12 14:49:59.648815 build/soong/ui/logger/logger.go:297: BUILD_ID BP4A.251205.006
-2026/12/12 14:49:59.648825 build/soong/ui/logger/logger.go:297: OUT_DIR out
-2026/12/12 14:49:59.648831 build/soong/ui/logger/logger.go:297: SOONG_SDK_SNAPSHOT_TARGET_BUILD_RELEASE 
-2026/12/12 14:49:59.648837 build/soong/ui/logger/logger.go:297: PRODUCT_IS_ATV 
-2026/12/12 14:49:59.648843 build/soong/ui/logger/logger.go:297: PRODUCT_IS_AUTOMOTIVE 
-2026/12/12 14:49:59.648849 build/soong/ui/logger/logger.go:297: WITH_SU 
-2026/12/12 14:49:59.648855 build/soong/ui/logger/logger.go:297: WITH_GMS 
-2026/12/12 14:49:59.648860 build/soong/ui/logger/logger.go:297: GMS_MAKEFILE 
-2026/12/12 14:49:59.648866 build/soong/ui/logger/logger.go:297: MAINLINE_MODULES_MAKEFILE 
-2026/12/12 14:49:59.648873 build/soong/ui/logger/logger.go:297: PRODUCT_SOONG_NAMESPACES external/tinyhal device/mainline/common external/linux-firmware-mainline hardware/mainline/common device/mainline/generic kernel/mainline/configs
-2026/12/12 14:50:00.556209 build/soong/ui/logger/logger.go:290: "soong bootstrap" executing "prebuilts/build-tools/linux-x86/bin/ninja" [prebuilts/build-tools/linux-x86/bin/ninja -d keepdepfile -d stats -o usesphonyoutputs=yes -o preremoveoutputs=yes -w dupbuild=err -w outputdir=err -w missingoutfile=err -j 6 --frontend_file out/.ninja_fifo -f out/soong/bootstrap.ninja out/soong/build.lineage_j713.ninja]
+[ 87% 248/284] compile out/host/linux-x86/bin/go/soong-bpf/pkg/android/soong/bpf.a
+[ 87% 249/284] compile out/host/linux-x86/bin/go/soong-android-sdk/pkg/android/soong/android_sdk.a
+[ 88% 250/284] compile out/host/linux-x86/bin/go/soong-clang/pkg/android/soong/external/clang.a
+[ 88% 251/284] compile out/host/linux-x86/bin/go/soong-clang-prebuilts/pkg/android/soong/prebuilts/clang/host/linux-x86/clangprebuilts.a
+[ 88% 252/284] compile out/host/linux-x86/bin/go/soong-kernel/pkg/android/soong/kernel.a
+[ 89% 253/284] compile out/host/linux-x86/bin/go/soong-linkerconfig/pkg/android/soong/linkerconfig.a
+[ 89% 254/284] compile out/host/linux-x86/bin/go/soong-llvm/pkg/android/soong/external/llvm.a
+[ 89% 255/284] compile out/host/linux-x86/bin/go/soong-libbpf/pkg/android/soong/bpf/libbpf.a
+[ 90% 256/284] compile out/host/linux-x86/bin/go/soong-python/pkg/android/soong/python.a
+[ 90% 257/284] compile out/host/linux-x86/bin/go/soong-rust/pkg/android/soong/rust.a
+[ 90% 258/284] compile out/host/linux-x86/bin/go/soong-rust-prebuilts/pkg/android/soong/prebuilts/rust/rustprebuilts.a
+[ 91% 259/284] compile out/host/linux-x86/bin/go/soong-java/pkg/android/soong/java.a
+[ 91% 260/284] compile out/host/linux-x86/bin/go/hidl-soong-rules/pkg/android/soong/hidl.a
+[ 91% 261/284] compile out/host/linux-x86/bin/go/soong-ci-tests/pkg/android/soong/ci_tests.a
+[ 92% 262/284] compile out/host/linux-x86/bin/go/soong-api/pkg/android/soong/api.a
+[ 92% 263/284] compile out/host/linux-x86/bin/go/soong-csuite/pkg/android/soong/csuite.a
+[ 92% 264/284] compile out/host/linux-x86/bin/go/soong-sh/pkg/android/soong/sh.a
+[ 93% 265/284] compile out/host/linux-x86/bin/go/soong-aconfig-codegen/pkg/android/soong/aconfig/codegen.a
+[ 93% 266/284] compile out/host/linux-x86/bin/go/aidl-soong-rules/pkg/android/soong/aidl.a
+[ 94% 267/284] compile out/host/linux-x86/bin/go/soong-suite-harness/pkg/android/soong/tradefed/suite_harness.a
+[ 94% 268/284] compile out/host/linux-x86/bin/go/soong-systemfeatures/pkg/android/soong/systemfeatures.a
+[ 94% 269/284] compile out/host/linux-x86/bin/go/soong-sysprop/pkg/android/soong/sysprop.a
+[ 95% 270/284] compile out/host/linux-x86/bin/go/soong-tradefed-modules/pkg/android/soong/tradefed_modules.a
+[ 95% 271/284] compile out/host/linux-x86/bin/go/xsdc-soong-rules/pkg/android/soong/xsdc.a
+[ 95% 272/284] compile out/host/linux-x86/bin/go/soong-test_suites/pkg/android/soong/test_suites.a
+[ 96% 273/284] compile out/host/linux-x86/bin/go/soong-filesystem/pkg/android/soong/filesystem.a
+[ 96% 274/284] compile out/host/linux-x86/bin/go/soong-selinux/pkg/android/soong/selinux.a
+[ 96% 275/284] compile out/host/linux-x86/bin/go/soong-unbundled/pkg/android/soong/unbundled.a
+[ 97% 276/284] compile out/host/linux-x86/bin/go/vintf-compatibility-matrix-soong-rules/pkg/android/soong/vintf-compatibility-matrix.a
+[ 97% 277/284] compile out/host/linux-x86/bin/go/soong-fsgen/pkg/android/soong/fsgen.a
+[ 97% 278/284] compile out/host/linux-x86/bin/go/soong-apex/pkg/android/soong/apex.a
+[ 98% 279/284] compile out/host/linux-x86/bin/go/soong-art/pkg/android/soong/art.a
+[ 98% 280/284] compile out/host/linux-x86/bin/go/soong-sdk/pkg/android/soong/sdk.a
+[ 98% 281/284] compile out/host/linux-x86/bin/go/soong_build/pkg/soong_build.a
+[ 99% 282/284] link out/host/linux-x86/bin/go/soong_build/pkg/soong_build
+[ 99% 283/284] cp out/host/linux-x86/bin/soong_build
+[100% 284/284] analyzing Android.bp files and generating ninja file at out/soong/build.lineage_j713.ninja
+out/build-lineage_j713-cleanspec.ninja is missing, regenerating...
+Adding CUSTOM_LOCALES [ast_ES ckb_IQ ckb_IR gd_GB cy_GB fur_IT nn_NO] to PRODUCT_LOCALES [en_US en_US af_ZA am_ET ar_EG ar_XB as_IN az_AZ be_BY bg_BG bn_BD bs_BA ca_ES cs_CZ da_DK de_DE el_GR en_AU en_CA en_GB en_IN en_XA es_ES es_US et_EE eu_ES fa_IR fi_FI fr_CA fr_FR gl_ES gu_IN hi_IN hr_HR hu_HU hy_AM in_ID is_IS it_IT iw_IL ja_JP ka_GE kk_KZ km_KH kn_IN ko_KR ky_KG lo_LA lt_LT lv_LV mk_MK ml_IN mn_MN mr_IN ms_MY my_MM nb_NO ne_NP nl_NL or_IN pa_IN pl_PL pt_BR pt_PT ro_RO ru_RU si_LK sk_SK sl_SI sq_AL sr_Latn_RS sr_RS sv_SE sw_TZ ta_IN te_IN th_TH tl_PH tr_TR uk_UA ur_PK uz_UZ vi_VN zh_CN zh_HK zh_TW zu_ZA en_XC]
+out/build-lineage_j713.ninja is missing, regenerating...
+[100% 285/285] initializing Make module parser
+Adding CUSTOM_LOCALES [ast_ES ckb_IQ ckb_IR gd_GB cy_GB fur_IT nn_NO] to PRODUCT_LOCALES [en_US en_US af_ZA am_ET ar_EG ar_XB as_IN az_AZ be_BY bg_BG bn_BD bs_BA ca_ES cs_CZ da_DK de_DE el_GR en_AU en_CA en_GB en_IN en_XA es_ES es_US et_EE eu_ES fa_IR fi_FI fr_CA fr_FR gl_ES gu_IN hi_IN hr_HR hu_HU hy_AM in_ID is_IS it_IT iw_IL ja_JP ka_GE kk_KZ km_KH kn_IN ko_KR ky_KG lo_LA lt_LT lv_LV mk_MK ml_IN mn_MN mr_IN ms_MY my_MM nb_NO ne_NP nl_NL or_IN pa_IN pl_PL pt_BR pt_PT ro_RO ru_RU si_LK sk_SK sl_SI sq_AL sr_Latn_RS sr_RS sv_SE sw_TZ ta_IN te_IN th_TH tl_PH tr_TR uk_UA ur_PK uz_UZ vi_VN zh_CN zh_HK zh_TW zu_ZA en_XC]
+[ 97% 286/294] including out/soong/installs-lineage_j713.mk
+[ 97% 287/294] including out/soong/Android-lineage_j713.mk
+[ 97% 288/294] including build/make/target/board/android-info.mk
+[ 98% 289/294] including bootable/deprecated-ota/updater/Android.mk
+[ 98% 290/294] including external/mesa/android/Android.mk
+FAILED: 
+In file included from build/make/core/executable.mk:79:
+In file included from external/mesa/android/Android.mk:207:
+In file included from build/make/core/prebuilt.mk:26:
+In file included from build/make/core/prebuilt_internal.mk:56:
+In file included from build/make/core/cc_prebuilt_internal.mk:61:
+In file included from build/make/core/dynamic_binary.mk:33:
+In file included from build/make/core/binary.mk:9:
+build/make/core/base_rules.mk:320: error: external/mesa/android: MODULE.TARGET.SHARED_LIBRARIES.vulkan. already defined by external/mesa/android.
+15:38:43 kati failed with: exit status 1
+
+#### failed to build some targets (48:48 (mm:ss)) ####
+
