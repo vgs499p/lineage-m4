@@ -1,4 +1,9 @@
 [mem 16:11] ram 2487/15701 MB, swap 142/45055 MB soong_build rss 1072 MB
+[mem 16:12] ram 12034/15701 MB, swap 1775/45055 MB soong_build rss 10833 MB
+[mem 16:13] ram 11226/15701 MB, swap 9416/45055 MB soong_build rss 9678 MB
+[mem 16:14] ram 12238/15701 MB, swap 12009/45055 MB soong_build rss 10133 MB
+[mem 16:15] ram 12022/15701 MB, swap 13727/45055 MB soong_build rss 10230 MB
+[mem 16:16] ram 11862/15701 MB, swap 15480/45055 MB soong_build rss 9837 MB
 
 == soong.log tail
 2026/12/12 16:10:18.067446 build/soong/ui/logger/logger.go:297: TARGET_2ND_CPU_VARIANT 
