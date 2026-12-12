@@ -104,7 +104,6 @@ jobs:
             <remove-project name="platform/cts" optional="true" />
             <remove-project name="platform/test/cts-root" optional="true" />
             <remove-project name="platform/platform_testing" optional="true" />
-            <remove-project name="platform/test/app_compat/csuite" optional="true" />
             <remove-project name="platform/test/catbox" optional="true" />
             <remove-project name="platform/test/dittosuite" optional="true" />
             <remove-project name="platform/test/graphics" optional="true" />
