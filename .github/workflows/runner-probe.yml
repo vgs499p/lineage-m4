@@ -87,6 +87,15 @@ jobs:
             <project path="device/virt/virtio_arm64" name="android_device_virt_virtio_arm64" remote="lgh" revision="${{ inputs.branch }}" />
             <project path="device/virt/virtio-common" name="android_device_virt_virtio-common" remote="lgh" revision="${{ inputs.branch }}" />
             <project path="device/virt/virt-common" name="android_device_virt_virt-common" remote="lgh" revision="${{ inputs.branch }}" />
+            <!-- virt-common's own dependencies (lineage.dependencies); kernel/virt/virtio is left out so the prebuilt kernel is used. -->
+            <project path="device/mainline/common" name="android_device_mainline_common" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="hardware/mainline/common" name="android_hardware_mainline_common" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="external/mesa" name="android_external_mesa" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="external/drm_hwcomposer-upstream" name="android_external_drm_hwcomposer-upstream" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="external/minigbm-upstream" name="android_external_minigbm-upstream" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="external/linux-firmware-mainline" name="android_external_linux-firmware-mainline" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="kernel/mainline/configs" name="android_kernel_mainline_configs" remote="lgh" revision="${{ inputs.branch }}" />
+            <project path="prebuilts/bootmgr" name="android_prebuilts_bootmgr" remote="lgh" revision="${{ inputs.branch }}" />
           </manifest>
           X
           if ${{ inputs.trim }}; then
