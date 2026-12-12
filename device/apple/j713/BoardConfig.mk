@@ -12,3 +12,11 @@ include device/mainline/generic/Generic_arm64/BoardConfig.mk
 BOARD_KERNEL_CMDLINE += \
     androidboot.mount_firmware=only_android_dir \
     androidboot.prefer_drm_render_name=asahi
+
+# Graphics (Mesa): build only the Apple GPU drivers. LineageOS 23.2's Mesa
+# Android makefile has no Vulkan library name for asahi, imagination or
+# nouveau, so the generic list defines "vulkan." more than once. Mesa 25.3
+# installs the Apple Vulkan driver as libvulkan_asahi.so.
+BOARD_MESA3D_GALLIUM_DRIVERS := asahi llvmpipe softpipe
+BOARD_MESA3D_VULKAN_DRIVERS := asahi
+MESA_VK_LIB_SUFFIX_asahi := asahi
