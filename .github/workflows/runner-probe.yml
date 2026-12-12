@@ -73,8 +73,9 @@ jobs:
           mkdir lineage && cd lineage
           groups=default,-darwin,-mips,-notdefault
           # Soong loads every Android.bp in the tree, so leaving out unused kernels,
-          # Qualcomm/Trusty trees and test suites lowers its memory use.
-          ${{ inputs.trim }} && groups=$groups,-kernel-platform,-qcom,-trusty,-tradefed,-vts,-cts,-pixel,-sysui-studio
+          # Qualcomm/Trusty trees and test suites lowers its memory use. (Other group
+          # names such as cts or tradefed also tag build/ and frameworks/, so tests go by name.)
+          ${{ inputs.trim }} && groups=$groups,-kernel-platform,-qcom,-trusty
           echo "groups: $groups"
           repo init -q -u https://github.com/LineageOS/android.git -b "${{ inputs.branch }}" --git-lfs \
             --depth=1 -g $groups --no-clone-bundle
@@ -93,18 +94,27 @@ jobs:
           <?xml version="1.0" encoding="UTF-8"?>
           <manifest>
             <remove-project name="platform/cts" optional="true" />
-            <remove-project name="platform/platform_testing" optional="true" />
             <remove-project name="platform/test/cts-root" optional="true" />
+            <remove-project name="platform/platform_testing" optional="true" />
+            <remove-project name="platform/test/app_compat/csuite" optional="true" />
+            <remove-project name="platform/test/catbox" optional="true" />
+            <remove-project name="platform/test/dittosuite" optional="true" />
+            <remove-project name="platform/test/graphics" optional="true" />
             <remove-project name="platform/test/mlts/benchmark" optional="true" />
             <remove-project name="platform/test/mlts/models" optional="true" />
-            <remove-project name="platform/tools/tradefederation" optional="true" />
-            <remove-project name="platform/tools/tradefederation/contrib" optional="true" />
-            <remove-project name="platform/tools/tradefederation/prebuilts" optional="true" />
+            <remove-project name="platform/test/vts-testcase/hal" optional="true" />
+            <remove-project name="platform/test/vts-testcase/kernel" optional="true" />
+            <remove-project name="platform/test/vts-testcase/nbu" optional="true" />
+            <remove-project name="platform/test/vts-testcase/performance" optional="true" />
+            <remove-project name="platform/test/vts-testcase/security" optional="true" />
+            <remove-project name="platform/test/vts-testcase/vndk" optional="true" />
+            <remove-project name="kernel/tests" optional="true" />
             <remove-project name="platform/external/ltp" optional="true" />
             <remove-project name="platform/external/linux-kselftest" optional="true" />
             <remove-project name="device/google/cuttlefish" optional="true" />
             <remove-project name="device/google/cuttlefish_prebuilts" optional="true" />
             <remove-project name="device/google/cuttlefish_vmm" optional="true" />
+            <remove-project name="device/google/trout" optional="true" />
             <remove-project name="LineageOS/android_device_google_car" optional="true" />
           </manifest>
           X
